@@ -39,14 +39,22 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
       const t = count === 1 ? 0.5 : k / (count - 1);
       const jx = (rand(i + 1) - 0.5) * 3.5;
       const jy = (rand(i + 99) - 0.5) * 1.5;
-      const x = Math.min(Math.max(perch.xStart + t * (perch.xEnd - perch.xStart) + jx, 1), 94);
+      const size = Math.round((14 + rand(i + 7) * 7) * 100) / 100;
+      // x is the bird's horizontal *center* (GameBoard renders it with
+      // translateX(-50%)), clamped so its own half-width never pushes it
+      // past the board edge — several perches intentionally run close to
+      // 90-96% (a wire/railing spanning near the full width), so this only
+      // trims the rare extreme instead of bunching every end-of-perch bird
+      // at one spot the way a left-edge clamp would.
+      const half = size / 2;
+      const x = Math.min(Math.max(perch.xStart + t * (perch.xEnd - perch.xStart) + jx, half + 1), 99 - half);
       birds.push({
         id: i,
         x: Math.round(x * 100) / 100,
         // Perch is the wire/roof-edge/railing line itself; sit the bird
         // just above it so its feet land on the perch.
         y: Math.round((perch.y + jy - 7) * 100) / 100,
-        size: Math.round((14 + rand(i + 7) * 7) * 100) / 100,
+        size,
         pose: Math.floor(rand(i + 21) * 5),
         flip: rand(i + 33) > 0.5,
         rot: Math.round((rand(i + 45) * 10 - 5) * 100) / 100,

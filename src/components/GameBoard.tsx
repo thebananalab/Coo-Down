@@ -3,7 +3,7 @@ import { PixelDove } from "./PixelDove";
 import { BACKGROUNDS } from "./backgrounds";
 import { makeBirdsForSet, type Bird } from "@/lib/birds";
 import type { GameSet } from "@/lib/sets";
-import { playFanfare, playFlap } from "@/lib/audio";
+import { playFanfare, playFlap, setMuted, startMusic } from "@/lib/audio";
 
 export function GameBoard({
   set,
@@ -17,7 +17,7 @@ export function GameBoard({
   const birds = useMemo(() => makeBirdsForSet(set), [set]);
   const [scared, setScared] = useState<Set<number>>(() => new Set());
   const [puffs, setPuffs] = useState<{ id: number; x: number; y: number }[]>([]);
-  const dragging = useRef(false);
+  const [muted, setMutedState] = useState(false);
   const puffId = useRef(0);
   const Background = BACKGROUNDS[set.id];
 
@@ -49,7 +49,14 @@ export function GameBoard({
   }, []);
 
   const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" && !dragging.current) return;
+    // Gate mouse drags on the actual button state (e.buttons), not a ref
+    // toggled by pointerdown/up/leave: a leave-based ref gets stuck `false`
+    // the moment the pointer so much as grazes the board's edge mid-drag
+    // (e.g. reaching for a bird placed near the edge), silently killing the
+    // rest of the gesture. Touch has no such concept — a move only fires
+    // while a finger is actually down.
+    if (e.pointerType === "mouse" && e.buttons === 0) return;
+    startMusic();
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const holder = el?.closest("[data-bird]");
     if (!holder) return;
@@ -62,12 +69,7 @@ export function GameBoard({
     <div
       className="relative aspect-[9/16] h-[100dvh] max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] overflow-hidden select-none"
       style={{ touchAction: "none" }}
-      onPointerDown={(e) => {
-        dragging.current = true;
-        onPointer(e);
-      }}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerLeave={() => (dragging.current = false)}
+      onPointerDown={onPointer}
       onPointerMove={onPointer}
     >
       {Background ? <Background /> : null}
@@ -90,6 +92,21 @@ export function GameBoard({
         >
           {scared.size}/{birds.length}
         </p>
+        <button
+          type="button"
+          aria-label={muted ? "Activar sonido" : "Silenciar sonido"}
+          onClick={(e) => {
+            e.stopPropagation();
+            startMusic();
+            const next = !muted;
+            setMutedState(next);
+            setMuted(next);
+          }}
+          className="pointer-events-auto border-[0.4vmin] border-[var(--ink)] bg-[var(--mustard)] px-[clamp(8px,1.8vmin,14px)] py-[clamp(4px,1vmin,8px)] text-[clamp(12px,2.2vmin,16px)] leading-none text-[var(--ink)] shadow-[0.3vmin_0.3vmin_0_var(--ink)]"
+          style={{ fontFamily: "var(--font-pixel)" }}
+        >
+          {muted ? "🔇" : "🔊"}
+        </button>
       </div>
 
       {birds.map((b) => {
@@ -104,6 +121,13 @@ export function GameBoard({
                 left: `${b.x}%`,
                 top: `${b.y}%`,
                 width: `${b.size}%`,
+                // b.x is the bird's horizontal center (see birds.ts); shift
+                // left by half its own width via margin rather than
+                // transform, so it doesn't fight the shoo/rotate transform
+                // below (an animation's keyframes fully replace transform,
+                // so a transform-based center offset would vanish the
+                // instant a bird starts flying away).
+                marginLeft: `${-b.size / 2}%`,
                 "--rot": `${b.rot}deg`,
                 "--fx": b.fx,
                 "--fy": b.fy,
@@ -125,9 +149,9 @@ export function GameBoard({
       {puffs.map((p) => (
         <div
           key={p.id}
-          className="animate-puff pointer-events-none absolute z-10 h-[8%] w-[8%] rounded-full"
+          className="animate-puff pointer-events-none absolute z-10 ml-[-4%] h-[8%] w-[8%] rounded-full"
           style={{
-            left: `${p.x + 2}%`,
+            left: `${p.x}%`,
             top: `${p.y}%`,
             background: "radial-gradient(circle, var(--sand) 0 40%, transparent 70%)",
           }}
