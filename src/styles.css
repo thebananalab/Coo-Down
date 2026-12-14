@@ -116,3 +116,34 @@ body {
 @utility animate-star-pop {
   animation: star-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+
+@keyframes combo-rise {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -20%) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -140%) scale(1);
+    opacity: 0;
+  }
+}
+
+@utility animate-combo {
+  animation: combo-rise 0.7s ease-out forwards;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-idle {
+    animation: none;
+  }
+}

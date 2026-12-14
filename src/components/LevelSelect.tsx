@@ -1,17 +1,17 @@
 import { SETS } from "@/lib/sets";
-import { isUnlocked } from "@/lib/progress";
+import { isUnlocked, type Progress } from "@/lib/progress";
 
 export function LevelSelect({
-  completed,
+  progress,
   onPick,
 }: {
-  completed: Set<string>;
+  progress: Progress;
   onPick: (id: string) => void;
 }) {
   const orderedIds = SETS.map((s) => s.id);
 
   return (
-    <div className="relative flex aspect-[9/16] h-[100dvh] max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] flex-col items-center gap-[4vmin] overflow-y-auto bg-[var(--ink)] px-[8%] py-[8%] text-center">
+    <div className="relative flex aspect-[9/16] h-[100dvh] max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] flex-col items-center gap-[4vmin] overflow-y-auto overscroll-contain bg-[var(--ink)] px-[8%] py-[8%] text-center">
       <h1
         className="text-[clamp(20px,5vmin,32px)] leading-tight text-[var(--mustard)] drop-shadow-[0.3vmin_0.3vmin_0_var(--ink)]"
         style={{ fontFamily: "var(--font-pixel)" }}
@@ -22,13 +22,13 @@ export function LevelSelect({
         className="text-[clamp(12px,2.2vmin,15px)] text-[var(--cream)]"
         style={{ fontFamily: "var(--font-body)" }}
       >
-        Elige un set para empezar
+        Desliza el dedo sobre las palomas. ¡Cuanto más rápido, más estrellas!
       </p>
 
-      <div className="flex w-full flex-1 flex-col justify-center gap-[3vmin]">
+      <div className="flex w-full flex-1 flex-col justify-start gap-[3vmin] pb-[4vmin]">
         {SETS.map((set, i) => {
-          const unlocked = isUnlocked(i, completed, orderedIds);
-          const won = completed.has(set.id);
+          const unlocked = isUnlocked(i, progress, orderedIds);
+          const result = progress[set.id];
           return (
             <button
               key={set.id}
@@ -50,8 +50,19 @@ export function LevelSelect({
               >
                 {unlocked ? set.subtitle : "Completa el set anterior"}
               </p>
-              {won && (
-                <span className="absolute top-[4%] right-[4%] text-[clamp(16px,3.4vmin,22px)]">⭐⭐⭐</span>
+              {result && (
+                <span className="absolute top-[4%] right-[4%] text-right text-[clamp(14px,3vmin,20px)] leading-tight">
+                  {"⭐".repeat(result.stars)}
+                  <span className="opacity-40 grayscale">{"⭐".repeat(3 - result.stars)}</span>
+                  {result.best < 900 && (
+                    <span
+                      className="block text-[clamp(9px,1.6vmin,11px)] text-[var(--cream)]"
+                      style={{ fontFamily: "var(--font-pixel)" }}
+                    >
+                      {result.best.toFixed(1)}s
+                    </span>
+                  )}
+                </span>
               )}
             </button>
           );

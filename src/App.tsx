@@ -1,24 +1,33 @@
 import { useMemo, useState } from "react";
 import { LevelSelect } from "./components/LevelSelect";
 import { GameBoard } from "./components/GameBoard";
-import { getSet } from "./lib/sets";
-import { getCompletedSets, markSetCompleted } from "./lib/progress";
+import { SETS, getSet } from "./lib/sets";
+import { loadProgress, recordResult, type Progress } from "./lib/progress";
 
 export default function App() {
-  const [completed, setCompleted] = useState<Set<string>>(() => getCompletedSets());
+  const [progress, setProgress] = useState<Progress>(() => loadProgress());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [run, setRun] = useState(0);
   const activeSet = useMemo(() => (activeId ? getSet(activeId) : undefined), [activeId]);
 
   if (activeSet) {
+    const idx = SETS.findIndex((s) => s.id === activeSet.id);
+    const next = SETS[idx + 1];
     return (
       <main className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--ink)]">
         <GameBoard
-          key={activeSet.id}
+          key={`${activeSet.id}:${run}`}
           set={activeSet}
+          best={progress[activeSet.id]}
+          hasNext={!!next}
           onExit={() => setActiveId(null)}
-          onComplete={() => {
-            setCompleted(markSetCompleted(activeSet.id));
-            setActiveId(null);
+          onFinish={(stars, seconds) => setProgress(recordResult(activeSet.id, stars, seconds))}
+          onReplay={() => setRun((r) => r + 1)}
+          onNext={() => {
+            if (next) {
+              setActiveId(next.id);
+              setRun((r) => r + 1);
+            }
           }}
         />
       </main>
@@ -27,7 +36,7 @@ export default function App() {
 
   return (
     <main className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--ink)]">
-      <LevelSelect completed={completed} onPick={setActiveId} />
+      <LevelSelect progress={progress} onPick={setActiveId} />
     </main>
   );
 }

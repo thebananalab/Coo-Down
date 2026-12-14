@@ -39,7 +39,7 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
       const t = count === 1 ? 0.5 : k / (count - 1);
       const jx = (rand(i + 1) - 0.5) * 3.5;
       const jy = (rand(i + 99) - 0.5) * 1.5;
-      const size = Math.round((14 + rand(i + 7) * 7) * 100) / 100;
+      const size = Math.round((14 + rand(i + 7) * 7) * set.scale * 100) / 100;
       // x is the bird's horizontal *center* (GameBoard renders it with
       // translateX(-50%)), clamped so its own half-width never pushes it
       // past the board edge — several perches intentionally run close to
