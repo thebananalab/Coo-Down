@@ -160,3 +160,68 @@ body {
 @utility animate-flap {
   animation: flap-strip 0.45s steps(18) infinite;
 }
+
+/* Level backdrop animations */
+@keyframes bg-cloud-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(150px);
+  }
+}
+@keyframes bg-twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes bg-flicker {
+  0%,
+  90%,
+  100% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 0.25;
+  }
+  96% {
+    opacity: 0.9;
+  }
+}
+@keyframes bg-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.bg-cloud {
+  animation: bg-cloud-drift 100s linear infinite;
+}
+.bg-twinkle {
+  animation: bg-twinkle 3s steps(2, end) infinite;
+}
+.bg-flicker {
+  animation: bg-flicker 7s linear infinite;
+}
+.bg-sway {
+  animation: bg-sway 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-cloud,
+  .bg-twinkle,
+  .bg-flicker,
+  .bg-sway {
+    animation: none;
+  }
+}

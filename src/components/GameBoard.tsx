@@ -246,7 +246,7 @@ export function GameBoard({
 
       {startedAt.current === null && !done && (
         <p
-          className="animate-reveal pointer-events-none absolute inset-x-0 bottom-[6%] z-20 px-6 text-center text-[clamp(10px,2vmin,13px)] leading-relaxed text-[var(--cream)] drop-shadow-[0.2vmin_0.2vmin_0_var(--ink)]"
+          className="animate-reveal pointer-events-none absolute inset-x-0 bottom-[4%] z-20 bg-[var(--ink)]/70 px-6 py-[1.6vmin] text-center text-[clamp(10px,2vmin,13px)] leading-relaxed text-[var(--cream)] drop-shadow-[0.2vmin_0.2vmin_0_var(--ink)]"
           style={pixel}
         >
           Desliza para espantarlas
