@@ -38,6 +38,8 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
     for (let k = 0; k < count; k++) {
       const t = count === 1 ? 0.5 : k / (count - 1);
       const jx = (rand(i + 1) - 0.5) * 3.5;
+      // Height of the perch line at this bird: linear between ends plus a parabolic sag.
+      const lineY = perch.y + ((perch.yEnd ?? perch.y) - perch.y) * t + (perch.sag ?? 0) * 4 * t * (1 - t);
       const jy = (rand(i + 99) - 0.5) * 1.5;
       const size = Math.round((14 + rand(i + 7) * 7) * set.scale * 100) / 100;
       // x is the bird's horizontal *center* (GameBoard renders it with
@@ -53,7 +55,7 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
         x: Math.round(x * 100) / 100,
         // Perch is the wire/roof-edge/railing line itself; sit the bird
         // just above it so its feet land on the perch.
-        y: Math.round((perch.y + jy - 7) * 100) / 100,
+        y: Math.round((lineY + jy - 7) * 100) / 100,
         size,
         pose: Math.floor(rand(i + 21) * 5),
         flip: rand(i + 33) > 0.5,

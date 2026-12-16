@@ -1,4 +1,8 @@
-export type Perch = { y: number; xStart: number; xEnd: number };
+/**
+ * A line birds stand on, in board percent. `y` is the height at xStart; `yEnd` (default `y`)
+ * the height at xEnd, and `sag` extra drop at the middle (for hanging cables).
+ */
+export type Perch = { y: number; xStart: number; xEnd: number; yEnd?: number; sag?: number };
 
 export type GameSet = {
   id: string;
@@ -31,8 +35,8 @@ export const SETS: GameSet[] = [
     name: "Cables de luz",
     subtitle: "Palomas en fila sobre el cableado",
     perches: [
-      { y: 32, xStart: 8, xEnd: 92 },
-      { y: 56, xStart: 14, xEnd: 86 },
+      { y: 28.3, xStart: 12, xEnd: 90, yEnd: 33.6, sag: 4.3 },
+      { y: 54.7, xStart: 12, xEnd: 90, sag: 4.2 },
     ],
     totalPigeons: 16,
     accent: "var(--dusk-sky-bottom)",
@@ -44,9 +48,9 @@ export const SETS: GameSet[] = [
     name: "Tejados",
     subtitle: "Toda la azotea es suya",
     perches: [
-      { y: 42, xStart: 4, xEnd: 36 },
-      { y: 58, xStart: 32, xEnd: 68 },
-      { y: 74, xStart: 62, xEnd: 96 },
+      { y: 39, xStart: 6, xEnd: 44 },
+      { y: 59.5, xStart: 6, xEnd: 76 },
+      { y: 77, xStart: 52, xEnd: 95 },
     ],
     totalPigeons: 18,
     accent: "var(--night-sky-bottom)",
@@ -58,9 +62,9 @@ export const SETS: GameSet[] = [
     name: "Balcones",
     subtitle: "Ocupando cada barandilla",
     perches: [
-      { y: 26, xStart: 10, xEnd: 90 },
-      { y: 50, xStart: 10, xEnd: 90 },
-      { y: 74, xStart: 10, xEnd: 90 },
+      { y: 24.5, xStart: 12, xEnd: 88 },
+      { y: 44.8, xStart: 12, xEnd: 88 },
+      { y: 65.2, xStart: 12, xEnd: 88 },
     ],
     totalPigeons: 18,
     accent: "var(--facade)",
@@ -72,8 +76,8 @@ export const SETS: GameSet[] = [
     name: "Cables: hora punta",
     subtitle: "Más palomas, más pequeñas",
     perches: [
-      { y: 32, xStart: 8, xEnd: 92 },
-      { y: 56, xStart: 14, xEnd: 86 },
+      { y: 28.3, xStart: 12, xEnd: 90, yEnd: 33.6, sag: 4.3 },
+      { y: 54.7, xStart: 12, xEnd: 90, sag: 4.2 },
     ],
     totalPigeons: 26,
     accent: "var(--dusk-sky-bottom)",
@@ -85,9 +89,9 @@ export const SETS: GameSet[] = [
     name: "Tejados: noche cerrada",
     subtitle: "Se camuflan en la oscuridad",
     perches: [
-      { y: 42, xStart: 4, xEnd: 36 },
-      { y: 58, xStart: 32, xEnd: 68 },
-      { y: 74, xStart: 62, xEnd: 96 },
+      { y: 39, xStart: 6, xEnd: 44 },
+      { y: 59.5, xStart: 6, xEnd: 76 },
+      { y: 77, xStart: 52, xEnd: 95 },
     ],
     totalPigeons: 30,
     accent: "var(--night-sky-bottom)",
@@ -99,9 +103,9 @@ export const SETS: GameSet[] = [
     name: "Balcones: plaga",
     subtitle: "El reto final",
     perches: [
-      { y: 26, xStart: 10, xEnd: 90 },
-      { y: 50, xStart: 10, xEnd: 90 },
-      { y: 74, xStart: 10, xEnd: 90 },
+      { y: 24.5, xStart: 12, xEnd: 88 },
+      { y: 44.8, xStart: 12, xEnd: 88 },
+      { y: 65.2, xStart: 12, xEnd: 88 },
     ],
     totalPigeons: 36,
     accent: "var(--facade)",

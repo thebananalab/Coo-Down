@@ -190,8 +190,14 @@ export function GameBoard({
   return (
     <div
       ref={boardRef}
-      className="relative aspect-[9/16] h-[100dvh] max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] overflow-hidden select-none"
-      style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+      className="relative aspect-[9/16] overflow-hidden select-none"
+      style={{
+        // Always an exact 9:16 board (letterboxed on other screens) so the artwork lines up with the perches.
+        width: "min(100vw, calc(100dvh * 9 / 16))",
+        touchAction: "none",
+        WebkitTouchCallout: "none",
+        WebkitUserSelect: "none",
+      }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
