@@ -147,3 +147,16 @@ body {
     animation: none;
   }
 }
+
+@keyframes flap-strip {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@utility animate-flap {
+  animation: flap-strip 0.45s steps(18) infinite;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PixelDove } from "./PixelDove";
+import { FlapDove, PixelDove } from "./PixelDove";
 import { BACKGROUNDS } from "./backgrounds";
 import { makeBirdsForSet } from "@/lib/birds";
 import { parTimes, starsFor, type GameSet } from "@/lib/sets";
@@ -293,7 +293,12 @@ export function GameBoard({
               className={gone ? "" : "animate-idle"}
               style={{ ["--dur" as string]: `${b.dur}s`, animationDelay: `${b.delay}s` }}
             >
-              <PixelDove pose={b.pose} flip={b.flip} className="w-full" />
+              {gone ? (
+                // The flap strip faces right: mirror it when the bird flies off to the left.
+                <FlapDove flip={parseFloat(b.fx) < 0} className="w-full" />
+              ) : (
+                <PixelDove pose={b.pose} flip={b.flip} className="w-full" />
+              )}
             </div>
           </div>
         );
