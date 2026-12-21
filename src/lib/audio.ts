@@ -7,6 +7,8 @@ let sfxGain: GainNode | null = null;
 let loopTimer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 let isMuted = false;
+let musicOn = true;
+let sfxOn = true;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -17,13 +19,13 @@ function getCtx(): AudioContext | null {
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = isMuted ? 0 : 0.9;
     master.connect(ctx.destination);
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.16;
+    musicGain.gain.value = musicOn ? 0.16 : 0;
     musicGain.connect(master);
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = 0.35;
+    sfxGain.gain.value = sfxOn ? 0.35 : 0;
     sfxGain.connect(master);
   }
   return ctx;
@@ -108,7 +110,18 @@ export function stopMusic() {
   started = false;
 }
 
+export function setMusicEnabled(on: boolean) {
+  musicOn = on;
+  if (ctx && musicGain) musicGain.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.02);
+}
+
+export function setSfxEnabled(on: boolean) {
+  sfxOn = on;
+  if (ctx && sfxGain) sfxGain.gain.setTargetAtTime(on ? 0.35 : 0, ctx.currentTime, 0.02);
+}
+
 export function setMuted(muted: boolean) {
+  isMuted = muted;
   const c = getCtx();
   if (!c || !master) return;
   master.gain.setTargetAtTime(muted ? 0 : 0.9, c.currentTime, 0.02);

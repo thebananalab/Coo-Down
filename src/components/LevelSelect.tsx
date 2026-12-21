@@ -1,17 +1,31 @@
+import { useState } from "react";
 import { SETS } from "@/lib/sets";
+import { SettingsPanel } from "./SettingsPanel";
 import { isUnlocked, type Progress } from "@/lib/progress";
 
 export function LevelSelect({
   progress,
   onPick,
+  onReset,
 }: {
   progress: Progress;
   onPick: (id: string) => void;
+  onReset: () => void;
 }) {
+  const [showSettings, setShowSettings] = useState(false);
   const orderedIds = SETS.map((s) => s.id);
 
   return (
     <div className="relative flex aspect-[9/16] h-[100dvh] max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] flex-col items-center gap-[4vmin] overflow-y-auto overscroll-contain bg-[var(--ink)] px-[8%] py-[8%] text-center">
+      <button
+        type="button"
+        aria-label="Ajustes"
+        onClick={() => setShowSettings(true)}
+        className="absolute top-[2.5%] right-[5%] z-10 border-[0.4vmin] border-[var(--ink)] bg-[var(--mustard)] px-[2vmin] py-[1.2vmin] text-[clamp(14px,3vmin,20px)] leading-none shadow-[0.3vmin_0.3vmin_0_var(--ink)] active:translate-x-[0.3vmin] active:translate-y-[0.3vmin] active:shadow-none"
+      >
+        ⚙️
+      </button>
+      {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} onReset={onReset} />}
       <h1
         className="text-[clamp(20px,5vmin,32px)] leading-tight text-[var(--mustard)] drop-shadow-[0.3vmin_0.3vmin_0_var(--ink)]"
         style={{ fontFamily: "var(--font-pixel)" }}

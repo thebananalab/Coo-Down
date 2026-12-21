@@ -54,3 +54,13 @@ export function isUnlocked(index: number, progress: Progress, orderedIds: string
   const prev = orderedIds[index - 1];
   return prev !== undefined && prev in progress;
 }
+
+export function resetProgress(): Progress {
+  try {
+    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // ignore
+  }
+  return {};
+}

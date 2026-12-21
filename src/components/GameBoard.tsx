@@ -4,7 +4,8 @@ import { BACKGROUNDS } from "./backgrounds";
 import { makeBirdsForSet } from "@/lib/birds";
 import { parTimes, starsFor, type GameSet } from "@/lib/sets";
 import type { Result } from "@/lib/progress";
-import { playFanfare, playFlap, setMuted, startMusic } from "@/lib/audio";
+import { playFanfare, playFlap, startMusic } from "@/lib/audio";
+import { getSettings, hasSeenTutorial, markTutorialSeen, updateSettings } from "@/lib/settings";
 
 const COMBO_WINDOW_MS = 650;
 const HIT_PADDING_PX = 10; // forgiving hitbox: fat fingers, small pigeons
@@ -16,6 +17,7 @@ const btn =
   "pointer-events-auto border-[0.4vmin] border-[var(--ink)] bg-[var(--mustard)] px-[clamp(8px,1.8vmin,14px)] py-[clamp(4px,1vmin,8px)] text-[clamp(11px,2vmin,14px)] leading-none text-[var(--ink)] shadow-[0.3vmin_0.3vmin_0_var(--ink)] active:translate-x-[0.3vmin] active:translate-y-[0.3vmin] active:shadow-none";
 
 function vibrate(pattern: number | number[]) {
+  if (!getSettings().vibration) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -47,7 +49,8 @@ export function GameBoard({
   const [scaredCount, setScaredCount] = useState(0);
   const [scared, setScared] = useState<Set<number>>(() => new Set());
   const [puffs, setPuffs] = useState<Puff[]>([]);
-  const [muted, setMutedState] = useState(false);
+  const [muted, setMutedState] = useState(() => getSettings().muted);
+  const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<{ stars: 1 | 2 | 3; seconds: number; maxCombo: number } | null>(null);
 
@@ -99,6 +102,8 @@ export function GameBoard({
       c.t = now;
       c.max = Math.max(c.max, c.n);
 
+      if (!hasSeenTutorial()) markTutorialSeen();
+      setShowTutorial(false);
       setScared(new Set(scaredRef.current));
       setScaredCount(scaredRef.current.size);
       playFlap();
@@ -241,7 +246,7 @@ export function GameBoard({
             startMusic();
             const next = !muted;
             setMutedState(next);
-            setMuted(next);
+            updateSettings({ muted: next });
           }}
           className={btn}
           style={pixel}
@@ -249,6 +254,22 @@ export function GameBoard({
           {muted ? "🔇" : "🔊"}
         </button>
       </div>
+
+      {showTutorial && !done && (
+        <div
+          className="animate-hand pointer-events-none absolute z-20 text-[clamp(30px,8vmin,56px)] leading-none drop-shadow-[0.3vmin_0.3vmin_0_var(--ink)]"
+          style={
+            {
+              top: `${set.perches[0]!.y + 1}%`,
+              "--x0": `${set.perches[0]!.xStart}%`,
+              "--x1": `${set.perches[0]!.xEnd}%`,
+            } as React.CSSProperties
+          }
+          aria-hidden="true"
+        >
+          👆
+        </div>
+      )}
 
       {startedAt.current === null && !done && (
         <p

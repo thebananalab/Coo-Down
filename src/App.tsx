@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { LevelSelect } from "./components/LevelSelect";
 import { GameBoard } from "./components/GameBoard";
 import { SETS, getSet } from "./lib/sets";
-import { loadProgress, recordResult, type Progress } from "./lib/progress";
+import { loadProgress, recordResult, resetProgress, type Progress } from "./lib/progress";
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
@@ -36,7 +36,7 @@ export default function App() {
 
   return (
     <main className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--ink)]">
-      <LevelSelect progress={progress} onPick={setActiveId} />
+      <LevelSelect progress={progress} onPick={setActiveId} onReset={() => setProgress(resetProgress())} />
     </main>
   );
 }

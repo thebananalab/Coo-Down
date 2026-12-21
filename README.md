@@ -10,6 +10,10 @@ Sets so far:
 
 Each level is a set of "perches" (line segments) that pigeons are distributed along. Clearing a level shows a 3-star completion screen and unlocks the next set; progress is saved in `localStorage`.
 
+## Mobile / PWA
+
+The build is installable (web manifest + icons) and works offline after the first visit via a small service worker (`public/sw.js`). Fonts are bundled, so there are no external requests. Settings (music, effects, vibration, reset progress) live behind the ⚙️ button on the level menu.
+
 ## Development
 
 ```sh
