@@ -247,3 +247,54 @@ body {
 @utility animate-hand {
   animation: hand-swipe 1.8s ease-in-out infinite;
 }
+
+/* Special pigeons */
+@keyframes hop {
+  0%,
+  45% {
+    transform: translateX(0);
+  }
+  55%,
+  95% {
+    transform: translateX(var(--hop, 100%));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  25% {
+    transform: rotate(-12deg) scale(1.12);
+  }
+  60% {
+    transform: rotate(9deg) scale(1.06);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8%);
+  }
+  40%,
+  80% {
+    transform: translateX(8%);
+  }
+}
+
+@utility animate-hop {
+  animation: hop var(--hopdur, 3s) steps(6, end) infinite;
+}
+@utility animate-wobble {
+  animation: wobble 0.35s ease-out;
+}
+@utility animate-shake {
+  animation: shake 0.4s linear;
+}

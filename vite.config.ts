@@ -7,8 +7,9 @@ import tsConfigPaths from "vite-tsconfig-paths";
 // domain root. The workflow sets DEPLOY_TARGET=github-pages for the
 // published build; local dev keeps the default "/".
 const isGithubPages = process.env["DEPLOY_TARGET"] === "github-pages";
+const isRelative = process.env["DEPLOY_TARGET"] === "itch";
 
 export default defineConfig({
-  base: isGithubPages ? "/Coo-Down/" : "/",
+  base: isGithubPages ? "/Coo-Down/" : isRelative ? "./" : "/",
   plugins: [tsConfigPaths(), viteReact(), tailwindcss()],
 });

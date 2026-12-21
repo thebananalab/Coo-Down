@@ -1,7 +1,11 @@
-import type { GameSet, Perch } from "./sets";
+import { rand, shuffle } from "./rng";
+import type { GameSet, Kind, Perch } from "./sets";
 
 export type Bird = {
   id: number;
+  kind: Kind;
+  /** Swipes needed to scare it (2 for fat pigeons). */
+  hp: number;
   x: number;
   y: number;
   size: number;
@@ -10,15 +14,15 @@ export type Bird = {
   rot: number;
   dur: number;
   delay: number;
+  /** Horizontal hop distance in own-widths for nervous birds (signed). */
+  hop: number;
+  hopDur: number;
   fx: string;
   fy: string;
   fr: string;
 };
 
-function rand(seed: number) {
-  const s = Math.sin(seed * 12.9898) * 43758.5453;
-  return s - Math.floor(s);
-}
+const KIND_ORDER: Kind[] = ["normal", "nervous", "fat", "golden", "decoy"];
 
 function distribute(perches: Perch[], total: number): { perch: Perch; count: number }[] {
   const base = Math.floor(total / perches.length);
@@ -31,7 +35,9 @@ function distribute(perches: Perch[], total: number): { perch: Perch; count: num
 }
 
 export function makeBirdsForSet(set: GameSet): Bird[] {
-  const groups = distribute(set.perches, set.totalPigeons);
+  const kinds: Kind[] = KIND_ORDER.flatMap((k) => Array<Kind>(set.mix[k] ?? 0).fill(k));
+  const order = shuffle(kinds, set.seed * 13 + 5);
+  const groups = distribute(set.perches, order.length);
   const birds: Bird[] = [];
   let i = 0;
   for (const { perch, count } of groups) {
@@ -41,7 +47,9 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
       // Height of the perch line at this bird: linear between ends plus a parabolic sag.
       const lineY = perch.y + ((perch.yEnd ?? perch.y) - perch.y) * t + (perch.sag ?? 0) * 4 * t * (1 - t);
       const jy = (rand(i + 99) - 0.5) * 1.5;
-      const size = Math.round((14 + rand(i + 7) * 7) * set.scale * 100) / 100;
+      const kind = order[i]!;
+      const kindScale = kind === "fat" ? 1.2 : kind === "golden" ? 1.05 : 1;
+      const size = Math.round((14 + rand(i + 7) * 7) * set.scale * kindScale * 100) / 100;
       // x is the bird's horizontal *center* (GameBoard renders it with
       // translateX(-50%)), clamped so its own half-width never pushes it
       // past the board edge — several perches intentionally run close to
@@ -52,6 +60,10 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
       const x = Math.min(Math.max(perch.xStart + t * (perch.xEnd - perch.xStart) + jx, half + 1), 99 - half);
       birds.push({
         id: i,
+        kind,
+        hp: kind === "fat" ? 2 : 1,
+        hop: kind === "nervous" ? (x < 50 ? 1 : -1) * (1.2 + rand(i + 17) * 0.9) : 0,
+        hopDur: Math.round((2.2 + rand(i + 29) * 1.8) * 100) / 100,
         x: Math.round(x * 100) / 100,
         // Perch is the wire/roof-edge/railing line itself; sit the bird
         // just above it so its feet land on the perch.

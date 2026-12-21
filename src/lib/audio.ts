@@ -165,3 +165,30 @@ export function playFanfare() {
   const seq = [523.25, 659.25, 783.99, 1046.5, 1318.51];
   seq.forEach((f, i) => note(f, t + i * 0.12, 0.3, "square", 0.3, sfxGain!));
 }
+
+/** Fat pigeon took a hit but is still there. */
+export function playThud() {
+  const c = getCtx();
+  if (!c || !sfxGain) return;
+  const t = c.currentTime;
+  note(160, t, 0.12, "triangle", 0.5, sfxGain);
+  note(110, t + 0.05, 0.14, "triangle", 0.45, sfxGain);
+}
+
+/** Touched a white dove. */
+export function playBuzz() {
+  const c = getCtx();
+  if (!c || !sfxGain) return;
+  const t = c.currentTime;
+  note(190, t, 0.14, "sawtooth", 0.25, sfxGain);
+  note(140, t + 0.12, 0.2, "sawtooth", 0.25, sfxGain);
+}
+
+/** Golden pigeon bonus. */
+export function playCoin() {
+  const c = getCtx();
+  if (!c || !sfxGain) return;
+  const t = c.currentTime;
+  note(988, t, 0.08, "square", 0.25, sfxGain);
+  note(1319, t + 0.08, 0.25, "square", 0.25, sfxGain);
+}

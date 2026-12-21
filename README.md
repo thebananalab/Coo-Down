@@ -27,3 +27,6 @@ bun run dev
 - TypeScript
 - React
 - Tailwind CSS
+
+## Scripts
+`bun run typecheck` · `bun run test` · `bun run build` · `bun run build:itch` (itch.io zip). See `docs/PUBLISHING.md`.

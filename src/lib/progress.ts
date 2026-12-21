@@ -57,6 +57,7 @@ export function isUnlocked(index: number, progress: Progress, orderedIds: string
 
 export function resetProgress(): Progress {
   try {
+    window.localStorage.removeItem("pigeon-game:achievements");
     window.localStorage.removeItem(KEY);
     window.localStorage.removeItem(LEGACY_KEY);
   } catch {

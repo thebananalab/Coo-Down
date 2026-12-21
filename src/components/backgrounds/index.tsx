@@ -24,6 +24,8 @@ function imageBackground(src: string): ComponentType {
   };
 }
 
+export const BACKGROUND_SRC: Record<string, string> = { cables, tejados, balcones };
+
 // Pixel-art scenes. Each level's perches (sets.ts) are measured against its image.
 export const BACKGROUNDS: Record<string, ComponentType> = {
   cables: imageBackground(cables),
