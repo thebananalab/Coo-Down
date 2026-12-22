@@ -1,5 +1,7 @@
 import { BACKGROUND_SRC } from "@/components/backgrounds";
 import pigeonSrc from "@/assets/Pigeon_Isolation.png";
+import { makeWires } from "./flock";
+import { drawWires } from "./flockArt";
 import type { GameSet } from "./sets";
 
 type Run = { stars: 1 | 2 | 3; seconds: number };
@@ -29,6 +31,11 @@ export async function makeShareCard(set: GameSet, run: Run): Promise<Blob | null
     // cover-fit the background
     const scale = Math.max(W / bg.width, H / bg.height);
     ctx.drawImage(bg, (W - bg.width * scale) / 2, (H - bg.height * scale) / 2, bg.width * scale, bg.height * scale);
+    ctx.save();
+    ctx.translate((W - bg.width * scale) / 2, (H - bg.height * scale) / 2);
+    ctx.scale((bg.width * scale) / 100, (bg.width * scale) / 100);
+    drawWires(ctx, makeWires(set.perches));
+    ctx.restore();
     ctx.fillStyle = "rgba(20,10,60,0.55)";
     ctx.fillRect(0, 0, W, H);
 

@@ -1,10 +1,15 @@
 import { hashString } from "./rng";
 
 /**
- * A line birds stand on, in board percent. `y` is the height at xStart; `yEnd` (default `y`)
- * the height at xEnd, and `sag` extra drop at the middle (for hanging cables).
+ * A line birds stand on between xStart and xEnd, in board percent: flat at height `y`, or a cable
+ * hanging from x0 to x1 whose `line` lists its height at evenly spaced points.
  */
-export type Perch = { y: number; xStart: number; xEnd: number; yEnd?: number; sag?: number };
+export type Perch = {
+  y: number;
+  xStart: number;
+  xEnd: number;
+  wire?: { x0: number; x1: number; line: number[] };
+};
 
 export type World = "cables" | "tejados" | "balcones";
 
@@ -36,8 +41,27 @@ export type GameSet = {
 
 export const PERCH_PRESETS: Record<World, Perch[]> = {
   cables: [
-    { y: 28.3, xStart: 12, xEnd: 90, yEnd: 33.6, sag: 4.3 },
-    { y: 54.7, xStart: 12, xEnd: 90, sag: 4.2 },
+    // Traced from the original artwork; the cables themselves are drawn by flockArt.ts so they can swing.
+    {
+      y: 28.3,
+      xStart: 15,
+      xEnd: 89,
+      wire: {
+        x0: 12.22,
+        x1: 92.96,
+        line: [23.54, 26.15, 28.23, 29.9, 31.27, 32.29, 33.02, 33.63, 34.15, 34.6, 34.99, 35.27, 35.53, 35.62, 35.62, 35.62, 35.61, 35.43, 35.23, 35.12, 34.86, 34.59, 34.32, 34.06, 33.96],
+      },
+    },
+    {
+      y: 54.7,
+      xStart: 13,
+      xEnd: 89,
+      wire: {
+        x0: 8.52,
+        x1: 92.96,
+        line: [52.71, 53.84, 54.96, 55.83, 56.59, 57.2, 57.71, 58.11, 58.42, 58.61, 58.86, 58.96, 58.96, 58.96, 58.93, 58.71, 58.51, 58.25, 57.89, 57.42, 56.78, 56.02, 55.24, 54.24, 53.54],
+      },
+    },
   ],
   tejados: [
     { y: 39, xStart: 13, xEnd: 43 },

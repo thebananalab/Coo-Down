@@ -18,10 +18,39 @@ describe("flock", () => {
           if (!touchable(b)) continue;
           const p = set.perches[b.perch]!;
           if (b.fx < p.xStart - 1e-6 || b.fx > p.xEnd + 1e-6) throw new Error(`${set.id} bird ${b.id} at ${b.fx}`);
-          if (Math.abs(b.fy - perchY(p, b.fx) - b.dy) > 1e-6) throw new Error(`${set.id} bird ${b.id} floats`);
+          if (Math.abs(b.fy - perchY(f, b.perch, b.fx) - b.dy) > 1e-6) throw new Error(`${set.id} bird ${b.id} floats`);
         }
       }
       expect(f.birds.every(touchable)).toBe(true);
+    }
+  });
+
+  it("cables sag under the flock, swing when it leaves and settle back", () => {
+    for (const set of LEVELS.filter((s) => s.world === "cables")) {
+      const f = makeFlock(makeBirdsForSet(set), set.perches, "none");
+      const wires = f.wires.map((w) => w!);
+      const peak = () => Math.max(...wires.flatMap((w) => w.d.map(Math.abs)));
+      for (let t = 0; t < 4; t += DT) step(f, DT);
+      const loaded = wires.map((w) => Math.max(...w.d));
+      for (const s of loaded) {
+        expect(s).toBeGreaterThan(0.8);
+        expect(s).toBeLessThan(4);
+      }
+      f.birds.forEach((b) => scare(f, b.id, 1));
+      let up = 0;
+      let worst = 0;
+      for (let t = 0; t < 1; t += DT) {
+        step(f, DT);
+        up = Math.min(up, ...wires.flatMap((w) => w.d));
+        worst = Math.max(worst, peak());
+      }
+      expect(up).toBeLessThan(-0.4); // springs above its resting line
+      expect(worst).toBeLessThan(7);
+      for (let t = 0; t < 5; t += DT) step(f, DT);
+      expect(peak()).toBeLessThan(0.25); // only the breeze is left
+      // Slow phones run bigger steps: still stable.
+      for (let i = 0; i < 400; i++) step(f, 0.025);
+      expect(peak()).toBeLessThan(0.25);
     }
   });
 

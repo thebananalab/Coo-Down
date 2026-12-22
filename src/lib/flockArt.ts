@@ -5,6 +5,7 @@ import puffedSrc from "@/assets/Pigeon_Display.png";
 import toastSrc from "@/assets/Image_Style_Transfer.png";
 import flapSrc from "@/assets/pigeon_flap_strip.png";
 import { flapping, type Flock, type FlockBird, type Particle } from "./flock";
+import { wireY, type Wire } from "./wire";
 
 type Tone = "grey" | "white" | "gold";
 
@@ -139,8 +140,31 @@ function drawParticle(ctx: CanvasRenderingContext2D, p: Particle) {
   ctx.restore();
 }
 
+const WIRE_PX = 100 / 135; // one pixel of the background art
+const WIRE_COLOR = "#070031"; // the art's outline colour under the background's dark veil
+
+/** Cables, on the same pixel grid as the background they were painted in. */
+export function drawWires(ctx: CanvasRenderingContext2D, wires: (Wire | null)[]) {
+  ctx.fillStyle = WIRE_COLOR;
+  for (const w of wires) {
+    if (!w) continue;
+    const from = Math.floor(w.x0 / WIRE_PX);
+    const to = Math.floor(w.x1 / WIRE_PX);
+    let prev: number | null = null;
+    for (let c = from; c <= to; c++) {
+      const r = Math.floor(wireY(w, (c + 0.5) * WIRE_PX) / WIRE_PX);
+      // On steep stretches a column spans several rows, so the line never breaks.
+      const top = prev === null ? r : r > prev ? Math.min(prev + 1, r) : r;
+      const bottom = prev === null ? r : r < prev ? Math.max(prev - 1, r) : r;
+      ctx.fillRect(c * WIRE_PX, top * WIRE_PX, WIRE_PX * 1.03, (bottom - top + 1) * WIRE_PX * 1.03);
+      prev = r;
+    }
+  }
+}
+
 /** `ctx` must already be scaled so that 1 unit = 1% of the board width. */
 export function drawFlock(ctx: CanvasRenderingContext2D, art: Art, f: Flock, shadows: boolean) {
+  drawWires(ctx, f.wires);
   const flying = (b: FlockBird) => b.mode === "fly" || b.mode === "arrive";
   const visible = f.birds.filter((b) => b.mode !== "gone" && b.mode !== "wait");
   if (shadows) {

@@ -1,6 +1,7 @@
 import { rand } from "./rng";
 import type { Bird } from "./birds";
 import type { Perch } from "./sets";
+import { addLoad, clearLoad, kick, makeWire, stepWire, wireY, type Wire } from "./wire";
 
 /**
  * The flock: how pigeons stand, fidget, hop, get scared and fly. Pure simulation, no drawing.
@@ -65,16 +66,30 @@ export type Flock = {
   birds: FlockBird[];
   particles: Particle[];
   perches: Perch[];
+  /** The cable of each perch, if it hangs from one. */
+  wires: (Wire | null)[];
   finger: { x: number; y: number } | null;
   time: number;
 };
 
 const GRAVITY = 150;
 
-/** Height of a perch line at x, in flock units. */
-export function perchY(p: Perch, x: number): number {
-  const t = (x - p.xStart) / (p.xEnd - p.xStart);
-  return ((p.y + ((p.yEnd ?? p.y) - p.y) * t + (p.sag ?? 0) * 4 * t * (1 - t)) * BOARD_H) / 100;
+export function makeWires(perches: Perch[]): (Wire | null)[] {
+  return perches.map((p) => p.wire ? makeWire(p.wire.x0, p.wire.x1, p.wire.line.map((y) => (y * BOARD_H) / 100)) : null);
+}
+
+/** Height of a perch at x right now, in flock units. */
+export function perchY(f: Pick<Flock, "perches" | "wires">, perch: number, x: number): number {
+  const wire = f.wires[perch];
+  return wire ? wireY(wire, x) : (f.perches[perch]!.y * BOARD_H) / 100;
+}
+
+/** How hard a pigeon pulls its cable down. */
+const weight = (b: FlockBird) => 150 * b.size * (b.kind === "fat" ? 1.4 : 1);
+
+function shove(f: Flock, b: FlockBird, speed: number) {
+  const wire = f.wires[b.perch];
+  if (wire) kick(wire, b.fx, speed);
 }
 
 /** Private, repeatable dice of each bird: the same level always behaves the same way. */
@@ -83,14 +98,14 @@ function roll(b: FlockBird): number {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-const groundY = (f: Flock, b: FlockBird, x = b.fx) => perchY(f.perches[b.perch]!, x) + b.dy;
+const groundY = (f: Flock, b: FlockBird, x = b.fx) => perchY(f, b.perch, x) + b.dy;
 
 function restPose(b: FlockBird): number {
   return b.kind === "fat" ? POSE.puffed : b.hasToast ? POSE.toast : POSE.stand;
 }
 
 export function makeFlock(birds: Bird[], perches: Perch[], intro: "full" | "quick" | "none"): Flock {
-  const flock: Flock = { birds: [], particles: [], perches, finger: null, time: 0 };
+  const flock: Flock = { birds: [], particles: [], perches, wires: makeWires(perches), finger: null, time: 0 };
   flock.birds = birds.map((bird) => {
     const b: FlockBird = {
       ...bird,
@@ -343,6 +358,13 @@ function idle(f: Flock, b: FlockBird, dt: number) {
 
 export function step(f: Flock, dt: number) {
   f.time += dt;
+  f.wires.forEach((wire, i) => {
+    if (!wire) return;
+    clearLoad(wire);
+    for (const b of f.birds)
+      if (b.perch === i && b.z === 0 && (b.mode === "perch" || b.mode === "launch")) addLoad(wire, b.fx, weight(b));
+    stepWire(wire, dt, f.time);
+  });
   for (const b of f.birds) {
     if (b.mode === "gone") continue;
     b.clock += dt;
@@ -375,6 +397,7 @@ export function step(f: Flock, dt: number) {
           b.fy = y1;
           b.rot = 0;
           b.vsquash = 5;
+          shove(f, b, 9);
         }
         break;
       }
@@ -385,10 +408,11 @@ export function step(f: Flock, dt: number) {
           if (b.z <= 0) {
             b.vsquash = b.kind === "fat" ? 9 : 4;
             b.z = 0;
+            shove(f, b, b.kind === "fat" ? 26 : 8);
           }
           b.drawPose = restPose(b);
         } else idle(f, b, dt);
-        if (b.mode === "perch") b.fy = groundY(f, b);
+        b.fy = groundY(f, b);
         break;
       case "hop": {
         b.t += dt;
@@ -402,15 +426,18 @@ export function step(f: Flock, dt: number) {
           b.z = 0;
           b.vz = 0;
           b.vsquash = 4;
+          shove(f, b, 10);
         }
         break;
       }
       case "launch":
         b.t += dt;
+        b.fy = groundY(f, b);
         if (b.t < 0) break;
         if (b.t >= 0.06) {
           b.mode = "fly";
           b.fy -= b.z;
+          shove(f, b, b.kind === "fat" ? 34 : 18); // pushes off against the cable
           b.z = 0;
           b.act = "none";
           const spread = (roll(b) - 0.5) * 50;
