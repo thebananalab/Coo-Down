@@ -18,7 +18,7 @@ bun run build:itch      # → coo-down-itch.zip (relative asset paths)
 Create project → Kind: **HTML** → upload zip → "This file will be played in the browser" → viewport 450×800 (or fullscreen button on), mobile-friendly on. ⚠️ the service worker only registers over https/localhost; inside itch's iframe it is harmless if it fails.
 
 ## 3. Web portals (Poki, CrazyGames, Newgrounds) — ⚠️
-Apply with a playable URL (itch/Pages). They require their SDK (ads, `gameplayStart/Stop`) and a review; expect to add the SDK calls in `GameBoard` start/finish. Rev-share model, big reach for casual/mobile browsers.
+Apply with a playable URL (itch/Pages). Poki requires its SDK; on CrazyGames it is optional for the basic launch, but links to a playable web version are not allowed (needs a build without challenge links). Both review submissions; expect to add the SDK calls in `GameBoard` start/finish. Rev-share model, big reach for casual/mobile browsers.
 
 ## 4. Google Play — ⚠️
 One-time developer fee (~US$25). Wrap the PWA as a Trusted Web Activity:
@@ -41,3 +41,5 @@ Steamworks partner account + per-app fee (~US$100), store page + "coming soon" p
 
 ## 7. Marketing loop
 Share card (in-game Share button) · 15 s vertical clips of big combos · Daily Challenge as the return hook · post on r/WebGames, r/incremental_games, TikTok/Shorts.
+
+Full launch plan, calendar and copy: `docs/VIRAL.md`.

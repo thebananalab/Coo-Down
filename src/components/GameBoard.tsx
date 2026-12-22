@@ -576,7 +576,7 @@ export function GameBoard({
               className={`${btn} !bg-[var(--hot)] !text-[var(--cream)] py-[clamp(10px,2.2vmin,16px)]`}
               style={pixel}
             >
-              {shareMsg?.on === "link" ? shareMsg.text : t("btn.challenge")}
+              {shareMsg?.on === "link" ? shareMsg.text : t(challenge ? "btn.rematch" : "btn.challenge")}
             </button>
             <div className="grid grid-cols-2 gap-[2vmin]">
               <button

@@ -60,8 +60,12 @@ export async function makeShareCard(set: GameSet, run: Run): Promise<Blob | null
   }
 }
 
+const PUBLIC_URL = "https://thebananalab.github.io/Coo-Down/";
+
 /** Public address of the game, without any challenge in it. */
 export function gameUrl(): string {
+  // Embedded (itch.io and other portals): our own address is an internal frame that can't be shared.
+  if (window.self !== window.top) return PUBLIC_URL;
   return new URL(import.meta.env.BASE_URL, window.location.href).href;
 }
 
