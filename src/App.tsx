@@ -3,9 +3,10 @@ import { LevelSelect } from "./components/LevelSelect";
 import { GameBoard } from "./components/GameBoard";
 import { SETS, getSet, type GameSet } from "./lib/sets";
 import { loadProgress, recordResult, resetProgress, type Progress } from "./lib/progress";
-import { DAILY_PREFIX, dailyId, dateKey, isDailyId, makeDaily } from "./lib/daily";
+import { DAILY_PREFIX, dailyId, dailyStreak, dateKey, isDailyId, makeDaily } from "./lib/daily";
 import { parseChallenge, type Challenge } from "./lib/challenge";
 import { evaluateAchievements } from "./lib/achievements";
+import { track } from "./lib/analytics";
 import { useT } from "./lib/i18n";
 
 function resolveSet(id: string | null): GameSet | undefined {
@@ -27,6 +28,7 @@ export default function App() {
 
   // Drop the challenge from the address bar so reloading or installing opens the normal game.
   useEffect(() => {
+    if (incoming && window.location.search) track("reto_abierto");
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
@@ -73,9 +75,14 @@ export default function App() {
           challenge={challenge}
           onExit={() => leave(null)}
           onFinish={(stars, seconds, info) => {
+            track("partida_terminada");
             if (offRecord) return;
             const updated = recordResult(activeSet.id, stars, seconds);
             setProgress(updated);
+            if (activeSet.daily) {
+              track("diario_hecho");
+              if (dailyStreak(updated) >= 2) track("diario_racha_2");
+            }
             const fresh = evaluateAchievements(updated, { stars, seconds, ...info });
             if (fresh.length) setToast(fresh);
           }}

@@ -5,6 +5,7 @@ import { makeBirdsForSet, type Bird } from "@/lib/birds";
 import { DECOY_PENALTY, GOLDEN_BONUS, parTimes, requiredCount, starsFor, type GameSet } from "@/lib/sets";
 import type { Result } from "@/lib/progress";
 import { playBuzz, playCoin, playFanfare, playFlap, playThud, startMusic } from "@/lib/audio";
+import { track } from "@/lib/analytics";
 import { useT } from "@/lib/i18n";
 import { gameUrl, makeShareCard, shareImage, shareLink, type ShareOutcome } from "@/lib/share";
 import { challengeUrl, roundTime, type Challenge } from "@/lib/challenge";
@@ -133,6 +134,7 @@ export function GameBoard({
     if (on === "link") outcome = await shareLink(text, url, t("share.manual"));
     else if (card) outcome = await shareImage(card, text, url);
     else return;
+    if (outcome !== "cancelled") track(challenge ? "reto_devuelto" : "reto_enviado");
     const msg = outcome === "copied" ? t("btn.copied") : outcome === "saved" ? t("btn.saved") : null;
     if (msg) {
       setShareMsg({ on, text: msg });

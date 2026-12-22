@@ -69,7 +69,7 @@ export function gameUrl(): string {
   return new URL(import.meta.env.BASE_URL, window.location.href).href;
 }
 
-export type ShareOutcome = "shared" | "copied" | "saved" | "manual";
+export type ShareOutcome = "shared" | "copied" | "saved" | "manual" | "cancelled";
 
 const cancelled = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
@@ -80,7 +80,7 @@ export async function shareLink(text: string, url: string, manualLabel: string):
       await navigator.share({ text, url });
       return "shared";
     } catch (e) {
-      if (cancelled(e)) return "shared";
+      if (cancelled(e)) return "cancelled";
     }
   }
   try {
@@ -100,7 +100,7 @@ export async function shareImage(card: Blob, text: string, url: string): Promise
       await navigator.share({ files: [file], text: `${text} ${url}` });
       return "shared";
     } catch (e) {
-      if (cancelled(e)) return "shared";
+      if (cancelled(e)) return "cancelled";
     }
   }
   const href = URL.createObjectURL(card);

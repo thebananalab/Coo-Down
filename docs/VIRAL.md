@@ -278,9 +278,10 @@ Envío individual y sin adjuntos: enlaza una carpeta con 3 capturas y un clip. �
 
 **Opción B, recomendada antes del día 5: GoatCounter.** Sin cookies ni identificadores, y dice no necesitar aviso de consentimiento 🟡 [proyecto](https://www.github.com/arp242/goatcounter). Alojado gratis para un uso público razonable ✅ [GoatCounter](https://goatcounter.com/). Permite contar eventos ✅ [ayuda](https://www.goatcounter.com/help/events).
 - Eventos: `partida_terminada`, `reto_enviado`, `reto_abierto`, `reto_devuelto`, `diario_hecho`, `diario_racha_2`.
-- **Obliga a cambiar `public/privacy.html`**, que hoy promete que no hay analíticas ni peticiones a terceros, y a no presumir de «sin analíticas». Es decisión tuya.
+- **Ya programado; se activa** poniendo el código del sitio en `.env.production`. La página de privacidad ya lo explica: no presumas de «sin analíticas».
 - «Reto enviado» cuenta pulsaciones: el juego no sabe si el mensaje llegó a salir.
-- Para distinguir canales con `?src=tiktok`, hay que leerlo antes de que el juego limpie la dirección al abrir.
+- Para distinguir canales, publica el enlace con `?src=`, p. ej. `https://thebananalab.github.io/Coo-Down/?src=tiktok`. Sale como referencia en el panel.
+- No cuenta a quien tiene activado «No rastrear», ni a quien bloquea analíticas: los totales reales serán algo mayores.
 
 **Referencias externas**, para no engañarte:
 - Juegos móviles, mediana de 2025: vuelve al día siguiente en torno al 22 %, y al séptimo algo menos del 4 % 🟡 [GameAnalytics vía GameDev Reports](https://gamedevreports.substack.com/p/gameanalytics-mobile-and-pc-game).
