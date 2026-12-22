@@ -1,0 +1,47 @@
+name: Deploy to itch.io
+
+# Uploads every change on main to itch.io. Setup: docs/ITCH.md ("Actualizaciones automáticas").
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }} # "user/coo-down"
+    steps:
+      - uses: actions/checkout@v4
+        if: env.ITCH_TARGET != ''
+      - uses: oven-sh/setup-bun@v2
+        if: env.ITCH_TARGET != ''
+      - name: Test and build
+        if: env.ITCH_TARGET != ''
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run test
+          bun run build
+        env:
+          DEPLOY_TARGET: itch
+      - name: Upload with butler
+        if: env.ITCH_TARGET != ''
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push dist "$ITCH_TARGET:html5" --userversion "${GITHUB_SHA::7}"
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      - name: Not configured yet
+        if: env.ITCH_TARGET == ''
+        run: echo "::notice::Skipped - set the ITCH_TARGET variable and the BUTLER_API_KEY secret to enable itch.io uploads."

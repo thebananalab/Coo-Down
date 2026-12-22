@@ -45,4 +45,15 @@ Unos 15 minutos. Los nombres de los campos pueden variar un poco.
 4. Guarda y abre la página en el ordenador **y en el móvil**: que cargue, que suene y que «Retar a un amigo» funcione.
 5. Cambia Visibility a **Public** y guarda.
 
-Para actualizar el juego: `bun run build:itch` y sube el zip nuevo en lugar del anterior.
+## Actualizaciones automáticas
+
+`.github/workflows/deploy-itch.yml` sube el juego a itch.io con cada cambio en `main`. Se configura una vez:
+
+1. En https://itch.io/user/settings/api-keys genera una clave y cópiala.
+2. En GitHub, Settings → Secrets and variables → Actions:
+   - pestaña **Secrets**: `BUTLER_API_KEY` = la clave;
+   - pestaña **Variables**: `ITCH_TARGET` = `usuario/coo-down`, tal como sale en `https://usuario.itch.io/coo-down`.
+3. En Actions → **Deploy to itch.io** → Run workflow.
+4. En itch.io, Edit game: aparecerá un archivo nuevo en el canal `html5`. Marca en él **This file will be played in the browser**, borra el zip que subiste a mano y guarda.
+
+A mano, sin nada de esto: `bun run build:itch` y sube `coo-down-itch.zip` en lugar del anterior.
