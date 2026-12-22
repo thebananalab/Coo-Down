@@ -134,35 +134,87 @@ export function setMuted(muted: boolean) {
   master.gain.setTargetAtTime(muted ? 0 : 0.9, c.currentTime, 0.02);
 }
 
-// Aleteo/espanto
+/** Wings clapping: a handful of soft air puffs that speed away, plus a light chirp to keep the 8-bit flavour. */
 export function playFlap() {
   const c = getCtx();
   if (!c || !sfxGain) return;
   const t = c.currentTime;
   const osc = c.createOscillator();
   const g = c.createGain();
-  osc.type = "square";
-  osc.frequency.setValueAtTime(320 + Math.random() * 180, t);
-  osc.frequency.exponentialRampToValueAtTime(1100, t + 0.12);
-  g.gain.setValueAtTime(0.2, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(380 + Math.random() * 200, t);
+  osc.frequency.exponentialRampToValueAtTime(1000, t + 0.1);
+  g.gain.setValueAtTime(0.16, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
   osc.connect(g);
   g.connect(sfxGain);
   osc.start(t);
-  osc.stop(t + 0.2);
+  osc.stop(t + 0.16);
 
-  // ruido corto de alas
-  const len = Math.floor(c.sampleRate * 0.12);
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const beat = 0.062 + Math.random() * 0.02;
   const src = c.createBufferSource();
-  const ng = c.createGain();
-  ng.gain.value = 0.12;
-  src.buffer = buf;
-  src.connect(ng);
-  ng.connect(sfxGain);
-  src.start(t);
+  src.buffer = noise(c);
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 900 + Math.random() * 700;
+  band.Q.value = 0.8;
+  const wings = c.createGain();
+  wings.gain.setValueAtTime(0, t);
+  for (let i = 0; i < 6; i++) {
+    wings.gain.setValueAtTime(0.75 * (1 - i / 6.5), t + i * beat);
+    wings.gain.exponentialRampToValueAtTime(0.01, t + (i + 0.85) * beat);
+  }
+  src.connect(band);
+  band.connect(wings);
+  wings.connect(sfxGain);
+  src.start(t, Math.random() * 0.4);
+  src.stop(t + 6 * beat);
+}
+
+let noiseBuf: AudioBuffer | null = null;
+function noise(c: AudioContext): AudioBuffer {
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+
+/** "Coo, coo-roo": low, throaty and quiet, from the birds still perched. */
+export function playCoo() {
+  if (!started) return; // no sound before the first touch
+  const c = getCtx();
+  if (!c || !sfxGain || c.state !== "running") return;
+  const base = 300 + Math.random() * 70;
+  let t = c.currentTime + 0.02;
+  for (const [dur, bend] of [[0.16, 1.08], [0.3, 1.18], [0.22, 0.94]] as const) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    const throat = c.createOscillator();
+    const depth = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.linearRampToValueAtTime(base * bend, t + dur * 0.5);
+    osc.frequency.linearRampToValueAtTime(base * 0.92, t + dur);
+    throat.frequency.value = 27; // the rolling "rrr"
+    depth.gain.value = 0.07;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.2, t + dur * 0.3);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    throat.connect(depth);
+    const trem = c.createGain();
+    trem.gain.value = 0.9;
+    depth.connect(trem.gain);
+    osc.connect(g);
+    g.connect(trem);
+    trem.connect(sfxGain);
+    osc.start(t);
+    throat.start(t);
+    osc.stop(t + dur + 0.02);
+    throat.stop(t + dur + 0.02);
+    t += dur + 0.05;
+  }
 }
 
 export function playFanfare() {

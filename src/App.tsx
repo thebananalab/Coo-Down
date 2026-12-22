@@ -73,6 +73,7 @@ export default function App() {
           best={progress[activeSet.id]}
           hasNext={!!next}
           challenge={challenge}
+          quick={run > 0}
           onExit={() => leave(null)}
           onFinish={(stars, seconds, info) => {
             track("partida_terminada");

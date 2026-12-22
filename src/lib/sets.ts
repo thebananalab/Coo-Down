@@ -40,14 +40,14 @@ export const PERCH_PRESETS: Record<World, Perch[]> = {
     { y: 54.7, xStart: 12, xEnd: 90, sag: 4.2 },
   ],
   tejados: [
-    { y: 39, xStart: 6, xEnd: 44 },
-    { y: 59.5, xStart: 6, xEnd: 76 },
-    { y: 77, xStart: 52, xEnd: 95 },
+    { y: 39, xStart: 13, xEnd: 43 },
+    { y: 59.5, xStart: 5, xEnd: 73 },
+    { y: 77.5, xStart: 59, xEnd: 95 },
   ],
   balcones: [
-    { y: 24.5, xStart: 12, xEnd: 88 },
-    { y: 44.8, xStart: 12, xEnd: 88 },
-    { y: 65.2, xStart: 12, xEnd: 88 },
+    { y: 23.7, xStart: 12, xEnd: 88 },
+    { y: 44.4, xStart: 12, xEnd: 88 },
+    { y: 64.9, xStart: 12, xEnd: 88 },
   ],
 };
 

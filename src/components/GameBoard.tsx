@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlapDove, PixelDove } from "./PixelDove";
 import { BACKGROUNDS } from "./backgrounds";
-import { makeBirdsForSet, type Bird } from "@/lib/birds";
+import { makeBirdsForSet } from "@/lib/birds";
+import { BOARD_H, farewell, makeFlock, rattle, scare, step, swept, type Flock } from "@/lib/flock";
+import { drawFlock, loadArt, type Art } from "@/lib/flockArt";
 import { DECOY_PENALTY, GOLDEN_BONUS, parTimes, requiredCount, starsFor, type GameSet } from "@/lib/sets";
 import type { Result } from "@/lib/progress";
-import { playBuzz, playCoin, playFanfare, playFlap, playThud, startMusic } from "@/lib/audio";
+import { playBuzz, playCoin, playCoo, playFanfare, playFlap, playThud, startMusic } from "@/lib/audio";
 import { track } from "@/lib/analytics";
 import { useT } from "@/lib/i18n";
 import { gameUrl, makeShareCard, shareImage, shareLink, type ShareOutcome } from "@/lib/share";
@@ -16,17 +17,11 @@ const COMBO_WINDOW_MS = 650;
 const HIT_PADDING_PX = 10; // forgiving hitbox: fat fingers, small pigeons
 
 type Puff = { id: number; x: number; y: number; label?: string | undefined; tone?: "good" | "bad" | "gold" | undefined };
-type Fx = { n: number; t: "wobble" | "shake" };
 
 const TONE: Record<NonNullable<Puff["tone"]>, string> = {
   good: "text-[var(--mustard)]",
   bad: "text-[#ff5a6e]",
   gold: "text-[#ffd24d]",
-};
-
-const KIND_FILTER: Partial<Record<Bird["kind"], string>> = {
-  decoy: "grayscale(1) brightness(2.2) contrast(0.85) drop-shadow(0 0 3px #fff)",
-  golden: "sepia(1) saturate(5) hue-rotate(-14deg) brightness(1.2) drop-shadow(0 0 4px #ffd24d)",
 };
 
 const pixel = { fontFamily: "var(--font-pixel)" } as const;
@@ -46,6 +41,7 @@ export function GameBoard({
   set,
   best,
   challenge,
+  quick = false,
   hasNext,
   onFinish,
   onReplay,
@@ -56,6 +52,8 @@ export function GameBoard({
   best?: Result | undefined;
   /** Time to beat, when the level was opened from a friend's link. */
   challenge?: Challenge | null | undefined;
+  /** Replaying: the flock comes back faster. */
+  quick?: boolean;
   hasNext: boolean;
   onFinish: (stars: 1 | 2 | 3, seconds: number, info: { maxCombo: number; perfect: boolean }) => void;
   onReplay: () => void;
@@ -78,7 +76,6 @@ export function GameBoard({
   const Background = BACKGROUNDS[set.world];
 
   const [scaredCount, setScaredCount] = useState(0);
-  const [scared, setScared] = useState<Set<number>>(() => new Set());
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [muted, setMutedState] = useState(() => getSettings().muted);
   const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
@@ -90,12 +87,12 @@ export function GameBoard({
     perfect: boolean;
   } | null>(null);
   const [adjust, setAdjust] = useState(0);
-  const [fx, setFx] = useState<Record<number, Fx>>({});
   const [shareMsg, setShareMsg] = useState<{ on: "link" | "image"; text: string } | null>(null);
   const [card, setCard] = useState<Blob | null>(null);
 
   const scaredRef = useRef<Set<number>>(new Set());
-  const birdEls = useRef<Map<number, HTMLDivElement>>(new Map());
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [showResult, setShowResult] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const fingerRef = useRef<HTMLDivElement>(null);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
@@ -108,6 +105,58 @@ export function GameBoard({
   const combo = useRef({ n: 0, t: 0, max: 0 });
 
   const done = result !== null;
+
+  const [flock] = useState<Flock>(() => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return makeFlock(birds, set.perches, calm ? "none" : quick ? "quick" : "full");
+  });
+
+  // The flock runs and is painted outside React, once per screen refresh.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __flock: Flock }).__flock = flock;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    let art: Art | null = null;
+    loadArt().then((a) => (art = a), () => {});
+    let frame = 0;
+    let last = performance.now();
+    let coo = 2.5;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!art) return;
+      // Two small steps keep fast moves smooth on slow phones.
+      step(flock, dt / 2);
+      step(flock, dt / 2);
+      coo -= dt;
+      if (coo <= 0) {
+        coo = 3 + Math.random() * 5;
+        if (flock.birds.some((b) => b.mode === "perch")) playCoo();
+      }
+      const w = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
+      const h = Math.round((w * BOARD_H) / 100);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(w / 100, 0, 0, w / 100, 0, 0);
+      drawFlock(ctx, art, flock, set.world === "tejados");
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [flock, set.world]);
+
+  // Let the last pigeons fly off before covering the scene with the result.
+  useEffect(() => {
+    if (!result) return;
+    farewell(flock);
+    const timer = setTimeout(() => setShowResult(true), 850);
+    return () => clearTimeout(timer);
+  }, [result, flock]);
 
   // Draw the share card as soon as there is a result, so it is ready when the button is tapped.
   useEffect(() => {
@@ -166,19 +215,22 @@ export function GameBoard({
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const addPuff = useCallback((bird: Bird, label?: string, tone?: Puff["tone"]) => {
-    const pid = puffId.current++;
-    setPuffs((prev) => [...prev, { id: pid, x: bird.x, y: bird.y, label, tone }]);
-    setTimeout(() => setPuffs((p) => p.filter((x) => x.id !== pid)), 800);
-  }, []);
-
-  const bump = useCallback((id: number, type: Fx["t"]) => {
-    setFx((prev) => ({ ...prev, [id]: { n: (prev[id]?.n ?? 0) + 1, t: type } }));
-  }, []);
+  /** Floating label over a bird. */
+  const addPuff = useCallback(
+    (id: number, label: string | undefined, tone?: Puff["tone"]) => {
+      const b = flock.birds[id];
+      if (!label || !b) return;
+      const pid = puffId.current++;
+      const y = ((b.fy - b.z - b.size * 0.6) / BOARD_H) * 100;
+      setPuffs((prev) => [...prev, { id: pid, x: Math.min(Math.max(b.fx, 8), 92), y, label, tone }]);
+      setTimeout(() => setPuffs((p) => p.filter((x) => x.id !== pid)), 800);
+    },
+    [flock],
+  );
 
   /** A swipe touched a bird. What happens depends on its kind. */
   const hit = useCallback(
-    (id: number) => {
+    (id: number, dirX: number) => {
       const bird = birds[id];
       if (!bird || scaredRef.current.has(id)) return;
       const now = performance.now();
@@ -197,8 +249,8 @@ export function GameBoard({
         c.n = 0;
         adjustRef.current += DECOY_PENALTY;
         setAdjust(adjustRef.current);
-        bump(id, "shake");
-        addPuff(bird, `+${DECOY_PENALTY}s`, "bad");
+        rattle(flock, id, dirX);
+        addPuff(id, `+${DECOY_PENALTY}s`, "bad");
         playBuzz();
         vibrate(40);
         return;
@@ -208,8 +260,8 @@ export function GameBoard({
       const left = (hpRef.current.get(id) ?? bird.hp) - 1;
       hpRef.current.set(id, left);
       if (left > 0) {
-        bump(id, "wobble");
-        addPuff(bird, "!", "good");
+        rattle(flock, id, dirX);
+        addPuff(id, "!", "good");
         playThud();
         vibrate(16);
         return;
@@ -232,10 +284,10 @@ export function GameBoard({
         playFlap();
       }
 
-      setScared(new Set(scaredRef.current));
       setScaredCount(scaredRef.current.size);
       vibrate(c.n >= 3 ? 18 : 10);
-      addPuff(bird, label, tone);
+      addPuff(id, label, tone);
+      scare(flock, id, dirX);
 
       if (scaredRef.current.size >= required) {
         const raw = (now - (startedAt.current ?? now)) / 1000;
@@ -248,32 +300,18 @@ export function GameBoard({
         vibrate([40, 40, 80]);
       }
     },
-    [birds, set, required, onFinish, addPuff, bump],
+    [birds, set, required, onFinish, addPuff, flock],
   );
 
-  /** Hit-test a swipe segment (not just the endpoint) so fast flicks can't skip over birds. */
+  /** Hit-test the whole swipe segment (not just the endpoint) so fast flicks can't skip over birds. */
   const sweep = (x0: number, y0: number, x1: number, y1: number) => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
-    for (const [id, el] of birdEls.current) {
-      if (scaredRef.current.has(id)) continue;
-      const r = el.getBoundingClientRect();
-      // Doves get a tight box (only their body), everything else a generous one.
-      const dove = birds[id]?.kind === "decoy";
-      const px0 = dove ? -r.width * 0.28 : HIT_PADDING_PX;
-      const py0 = dove ? -r.height * 0.25 : HIT_PADDING_PX;
-      const l = r.left - px0;
-      const rt = r.right + px0;
-      const top = r.top - py0;
-      const b = r.bottom + py0;
-      for (let s = 0; s <= steps; s++) {
-        const px = x0 + ((x1 - x0) * s) / steps;
-        const py = y0 + ((y1 - y0) * s) / steps;
-        if (px >= l && px <= rt && py >= top && py <= b) {
-          hit(id);
-          break;
-        }
-      }
-    }
+    const r = boardRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const u = 100 / r.width;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const dirX = len > 1 ? (x1 - x0) / len : 0;
+    const ids = swept(flock, (x0 - r.left) * u, (y0 - r.top) * u, (x1 - r.left) * u, (y1 - r.top) * u, HIT_PADDING_PX * u);
+    for (const id of ids) hit(id, dirX);
   };
 
   const moveFinger = (x: number, y: number, visible: boolean) => {
@@ -283,6 +321,7 @@ export function GameBoard({
     const r = board.getBoundingClientRect();
     f.style.transform = `translate(${x - r.left}px, ${y - r.top}px) translate(-50%, -50%)`;
     f.style.opacity = visible ? "1" : "0";
+    flock.finger = visible ? { x: ((x - r.left) * 100) / r.width, y: ((y - r.top) * 100) / r.width } : null;
   };
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -430,61 +469,7 @@ export function GameBoard({
         </p>
       )}
 
-      {birds.map((b) => {
-        const gone = scared.has(b.id);
-        return (
-          <div
-            key={b.id}
-            className={`pointer-events-none absolute ${b.kind === "decoy" ? "z-[11]" : "z-10"} ${gone ? "animate-shoo" : ""}`}
-            style={
-              {
-                left: `${b.x}%`,
-                top: `${b.y}%`,
-                width: `${b.size}%`,
-                // b.x is the bird's horizontal center; shift via margin rather than
-                // transform so it doesn't fight the shoo/rotate animation transform.
-                marginLeft: `${-b.size / 2}%`,
-                "--rot": `${b.rot}deg`,
-                "--fx": b.fx,
-                "--fy": b.fy,
-                "--fr": b.fr,
-                transform: `rotate(${b.rot}deg)`,
-              } as React.CSSProperties
-            }
-          >
-            {/* Hit-tested element: inside the hop, so the hitbox travels with nervous pigeons. */}
-            <div
-              ref={(el) => {
-                if (el) birdEls.current.set(b.id, el);
-                else birdEls.current.delete(b.id);
-              }}
-              className={b.kind === "nervous" && !gone ? "animate-hop" : ""}
-              style={{ ["--hop" as string]: `${b.hop * 100}%`, ["--hopdur" as string]: `${b.hopDur}s` }}
-            >
-              <div
-                key={fx[b.id]?.n ?? 0}
-                className={fx[b.id] ? (fx[b.id]!.t === "shake" ? "animate-shake" : "animate-wobble") : ""}
-              >
-                <div
-                  className={gone ? "" : "animate-idle"}
-                  style={{
-                    ["--dur" as string]: `${b.dur}s`,
-                    animationDelay: `${b.delay}s`,
-                    ...(KIND_FILTER[b.kind] ? { filter: KIND_FILTER[b.kind] } : {}),
-                  }}
-                >
-                  {gone ? (
-                    // The flap strip faces right: mirror it when the bird flies off to the left.
-                    <FlapDove flip={parseFloat(b.fx) < 0} className="w-full" />
-                  ) : (
-                    <PixelDove pose={b.pose} flip={b.flip} className="w-full" />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true" />
 
       {puffs.map((p) => (
         <div
@@ -492,10 +477,6 @@ export function GameBoard({
           className="pointer-events-none absolute z-10 ml-[-4%] h-[8%] w-[8%]"
           style={{ left: `${p.x}%`, top: `${p.y}%` }}
         >
-          <div
-            className="animate-puff h-full w-full rounded-full"
-            style={{ background: "radial-gradient(circle, var(--sand) 0 40%, transparent 70%)" }}
-          />
           {p.label && (
             <span
               className={`animate-combo absolute -top-[60%] left-1/2 -translate-x-1/2 text-[clamp(12px,2.8vmin,20px)] whitespace-nowrap drop-shadow-[0.25vmin_0.25vmin_0_var(--ink)] ${TONE[p.tone ?? "good"]}`}
@@ -512,7 +493,7 @@ export function GameBoard({
         className="pointer-events-none absolute top-0 left-0 z-20 h-[7vmin] w-[7vmin] rounded-full border-[0.5vmin] border-[var(--cream)]/70 bg-[var(--cream)]/20 opacity-0 transition-opacity duration-150"
       />
 
-      {done && result && (
+      {showResult && result && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-[3vmin] bg-[var(--ink)]/80 px-6 text-center">
           <p
             className="animate-reveal text-[clamp(20px,5vmin,34px)] leading-none text-[var(--mustard)] drop-shadow-[0.3vmin_0.3vmin_0_var(--ink)]"

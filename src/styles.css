@@ -35,42 +35,6 @@ body {
   background-color: var(--ink);
 }
 
-@keyframes idle-bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--rot, 0deg));
-  }
-  50% {
-    transform: translateY(-6%) rotate(calc(var(--rot, 0deg) + 3deg));
-  }
-}
-
-@keyframes shoo {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(var(--rot, 0deg));
-    opacity: 1;
-  }
-  20% {
-    transform: translate3d(0, -8%, 0) scale(1.15) rotate(var(--rot, 0deg));
-  }
-  100% {
-    transform: translate3d(var(--fx, 120vw), var(--fy, -80vh), 0) scale(0.6)
-      rotate(var(--fr, 40deg));
-    opacity: 0;
-  }
-}
-
-@keyframes puff {
-  0% {
-    transform: scale(0.4);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
 @keyframes reveal-in {
   from {
     opacity: 0;
@@ -95,18 +59,6 @@ body {
     transform: scale(1) rotate(0deg);
     opacity: 1;
   }
-}
-
-@utility animate-idle {
-  animation: idle-bob var(--dur, 1.6s) steps(2, end) infinite;
-}
-
-@utility animate-shoo {
-  animation: shoo 0.65s cubic-bezier(0.3, 0, 0.4, 1) forwards;
-}
-
-@utility animate-puff {
-  animation: puff 0.45s ease-out forwards;
 }
 
 @utility animate-reveal {
@@ -140,25 +92,6 @@ html,
 body {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-idle {
-    animation: none;
-  }
-}
-
-@keyframes flap-strip {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@utility animate-flap {
-  animation: flap-strip 0.45s steps(18) infinite;
 }
 
 /* Level backdrop animations */
@@ -249,52 +182,3 @@ body {
 }
 
 /* Special pigeons */
-@keyframes hop {
-  0%,
-  45% {
-    transform: translateX(0);
-  }
-  55%,
-  95% {
-    transform: translateX(var(--hop, 100%));
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-@keyframes wobble {
-  0%,
-  100% {
-    transform: rotate(0) scale(1);
-  }
-  25% {
-    transform: rotate(-12deg) scale(1.12);
-  }
-  60% {
-    transform: rotate(9deg) scale(1.06);
-  }
-}
-@keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-8%);
-  }
-  40%,
-  80% {
-    transform: translateX(8%);
-  }
-}
-
-@utility animate-hop {
-  animation: hop var(--hopdur, 3s) steps(6, end) infinite;
-}
-@utility animate-wobble {
-  animation: wobble 0.35s ease-out;
-}
-@utility animate-shake {
-  animation: shake 0.4s linear;
-}
