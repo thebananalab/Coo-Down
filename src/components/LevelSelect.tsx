@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SETS, WORLDS, WORLD_ACCENT } from "@/lib/sets";
 import { isUnlocked, type Progress } from "@/lib/progress";
-import { dailyId, dailyStreak, dateKey } from "@/lib/daily";
+import { dailyId, dailyNumber, dailyStreak, dateKey } from "@/lib/daily";
 import { useT } from "@/lib/i18n";
 import { SettingsPanel } from "./SettingsPanel";
 import { AchievementsPanel } from "./AchievementsPanel";
@@ -67,7 +67,7 @@ export function LevelSelect({
         className="relative w-full border-[0.6vmin] border-[var(--ink)] bg-[var(--hot)] px-[5%] py-[3.5vmin] text-left shadow-[0.9vmin_0.9vmin_0_var(--clay)] active:translate-x-[0.4vmin] active:translate-y-[0.4vmin]"
       >
         <p className="text-[clamp(13px,2.8vmin,18px)] leading-none text-[var(--cream)] drop-shadow-[0.2vmin_0.2vmin_0_var(--ink)]" style={pixel}>
-          📅 {t("daily.title")}
+          📅 {t("daily.title")} #{dailyNumber(today)}
         </p>
         <p className="mt-[1.5vmin] text-[clamp(11px,2vmin,14px)] text-[var(--cream)]" style={{ fontFamily: "var(--font-body)" }}>
           {dailyDone ? t("daily.done") : t("daily.sub")}

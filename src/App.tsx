@@ -3,7 +3,8 @@ import { LevelSelect } from "./components/LevelSelect";
 import { GameBoard } from "./components/GameBoard";
 import { SETS, getSet, type GameSet } from "./lib/sets";
 import { loadProgress, recordResult, resetProgress, type Progress } from "./lib/progress";
-import { DAILY_PREFIX, isDailyId, makeDaily } from "./lib/daily";
+import { DAILY_PREFIX, dailyId, dateKey, isDailyId, makeDaily } from "./lib/daily";
+import { parseChallenge, type Challenge } from "./lib/challenge";
 import { evaluateAchievements } from "./lib/achievements";
 import { useT } from "./lib/i18n";
 
@@ -12,13 +13,22 @@ function resolveSet(id: string | null): GameSet | undefined {
   return isDailyId(id) ? makeDaily(id.slice(DAILY_PREFIX.length)) : getSet(id);
 }
 
+/** Challenge link this page was opened with, if any. */
+const incoming = parseChallenge(window.location.search);
+
 export default function App() {
   const t = useT();
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(incoming?.id ?? null);
+  const [challenge, setChallenge] = useState<Challenge | null>(incoming);
   const [run, setRun] = useState(0);
   const [toast, setToast] = useState<string[]>([]);
   const activeSet = useMemo(() => resolveSet(activeId), [activeId]);
+
+  // Drop the challenge from the address bar so reloading or installing opens the normal game.
+  useEffect(() => {
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   useEffect(() => {
     if (!toast.length) return;
@@ -46,6 +56,12 @@ export default function App() {
   if (activeSet) {
     const idx = SETS.findIndex((s) => s.id === activeSet.id);
     const next = activeSet.daily ? undefined : SETS[idx + 1];
+    // Another day's daily level, opened from a link: play it, but it must not touch the streak.
+    const offRecord = challenge !== null && isDailyId(activeSet.id) && activeSet.id !== dailyId(dateKey());
+    const leave = (id: string | null) => {
+      setChallenge(null);
+      setActiveId(id);
+    };
     return (
       <main className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--ink)]">
         {toastView}
@@ -54,8 +70,10 @@ export default function App() {
           set={activeSet}
           best={progress[activeSet.id]}
           hasNext={!!next}
-          onExit={() => setActiveId(null)}
+          challenge={challenge}
+          onExit={() => leave(null)}
           onFinish={(stars, seconds, info) => {
+            if (offRecord) return;
             const updated = recordResult(activeSet.id, stars, seconds);
             setProgress(updated);
             const fresh = evaluateAchievements(updated, { stars, seconds, ...info });
@@ -64,7 +82,7 @@ export default function App() {
           onReplay={() => setRun((r) => r + 1)}
           onNext={() => {
             if (next) {
-              setActiveId(next.id);
+              leave(next.id);
               setRun((r) => r + 1);
             }
           }}

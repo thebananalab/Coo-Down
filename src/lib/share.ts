@@ -50,45 +50,60 @@ export async function makeShareCard(set: GameSet, run: Run): Promise<Blob | null
     ctx.fillStyle = "#ffffff";
     ctx.font = '84px "Press Start 2P", monospace';
     ctx.fillText(`${run.seconds.toFixed(1)}s`, W / 2, 330 + ph + 300);
+    // Images get reposted without their caption, so the address goes on the card itself.
+    ctx.fillStyle = "#f3b8ff";
+    ctx.font = '30px "Press Start 2P", monospace';
+    ctx.fillText(gameUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, H - 60, W - 80);
     return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
   } catch {
     return null;
   }
 }
 
-function gameUrl(): string {
+/** Public address of the game, without any challenge in it. */
+export function gameUrl(): string {
   return new URL(import.meta.env.BASE_URL, window.location.href).href;
 }
 
-/**
- * Shares the result card where the platform supports it, otherwise copies the text.
- * Returns what actually happened so the UI can confirm.
- */
-export async function shareRun(set: GameSet, run: Run, text: string): Promise<"shared" | "copied" | "failed"> {
-  const url = gameUrl();
-  try {
-    const blob = await makeShareCard(set, run);
-    if (blob && navigator.canShare) {
-      const file = new File([blob], "coo-down.png", { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], text: `${text} ${url}` });
-        return "shared";
-      }
-    }
-    if (navigator.share) {
+export type ShareOutcome = "shared" | "copied" | "saved" | "manual";
+
+const cancelled = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
+
+/** Sends text + link: share sheet, else clipboard, else a box to copy it by hand (in-app browsers). */
+export async function shareLink(text: string, url: string, manualLabel: string): Promise<ShareOutcome> {
+  if (typeof navigator.share === "function") {
+    try {
       await navigator.share({ text, url });
       return "shared";
-    }
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    return "copied";
-  } catch (e) {
-    // The user dismissing the share sheet is not a failure.
-    if (e instanceof DOMException && e.name === "AbortError") return "shared";
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      return "copied";
-    } catch {
-      return "failed";
+    } catch (e) {
+      if (cancelled(e)) return "shared";
     }
   }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    return "copied";
+  } catch {
+    window.prompt(manualLabel, `${text} ${url}`);
+    return "manual";
+  }
+}
+
+/** Shares the ready-made card, or downloads it. The card must already exist: iOS only allows sharing right after the tap. */
+export async function shareImage(card: Blob, text: string, url: string): Promise<ShareOutcome> {
+  const file = new File([card], "coo-down.png", { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text: `${text} ${url}` });
+      return "shared";
+    } catch (e) {
+      if (cancelled(e)) return "shared";
+    }
+  }
+  const href = URL.createObjectURL(card);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  return "saved";
 }

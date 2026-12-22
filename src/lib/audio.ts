@@ -104,6 +104,13 @@ export function startMusic() {
   }
 }
 
+/** Silence everything while the page is hidden (phones keep playing otherwise). */
+export function setPageHidden(hidden: boolean) {
+  if (!ctx || !started) return;
+  if (hidden) void ctx.suspend();
+  else ctx.resume().catch(() => {});
+}
+
 export function stopMusic() {
   if (loopTimer) clearTimeout(loopTimer);
   loopTimer = null;

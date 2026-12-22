@@ -111,7 +111,7 @@ function effort(mix: Mix): number {
 /** Seconds to finish for 3 stars / 2 stars (anything slower is 1 star). */
 export function parTimes(set: Pick<GameSet, "mix">): { three: number; two: number } {
   const n = effort(set.mix);
-  return { three: Math.ceil(n * 0.7) + 3, two: Math.ceil(n * 1.4) + 5 };
+  return { three: Math.ceil(n * 0.3) + 2, two: Math.ceil(n * 0.6) + 4 };
 }
 
 export function starsFor(set: Pick<GameSet, "mix">, seconds: number): 1 | 2 | 3 {

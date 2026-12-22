@@ -22,6 +22,8 @@ export type Bird = {
   fr: string;
 };
 
+const DECOY_ROOM = 2;
+
 const KIND_ORDER: Kind[] = ["normal", "nervous", "fat", "golden", "decoy"];
 
 function distribute(perches: Perch[], total: number): { perch: Perch; count: number }[] {
@@ -41,8 +43,14 @@ export function makeBirdsForSet(set: GameSet): Bird[] {
   const birds: Bird[] = [];
   let i = 0;
   for (const { perch, count } of groups) {
+    const start = i;
+    // White doves get extra elbow room, so their neighbours can be swiped without touching them.
+    const room = (k: number) => (order[start + k] === "decoy" ? DECOY_ROOM : 1);
+    const at = [0];
+    for (let k = 1; k < count; k++) at.push(at[k - 1]! + (room(k - 1) + room(k)) / 2);
+    const span = at[count - 1] ?? 0;
     for (let k = 0; k < count; k++) {
-      const t = count === 1 ? 0.5 : k / (count - 1);
+      const t = span === 0 ? 0.5 : at[k]! / span;
       const jx = (rand(i + 1) - 0.5) * 3.5;
       // Height of the perch line at this bird: linear between ends plus a parabolic sag.
       const lineY = perch.y + ((perch.yEnd ?? perch.y) - perch.y) * t + (perch.sag ?? 0) * 4 * t * (1 - t);

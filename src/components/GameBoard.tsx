@@ -6,7 +6,9 @@ import { DECOY_PENALTY, GOLDEN_BONUS, parTimes, requiredCount, starsFor, type Ga
 import type { Result } from "@/lib/progress";
 import { playBuzz, playCoin, playFanfare, playFlap, playThud, startMusic } from "@/lib/audio";
 import { useT } from "@/lib/i18n";
-import { shareRun } from "@/lib/share";
+import { gameUrl, makeShareCard, shareImage, shareLink, type ShareOutcome } from "@/lib/share";
+import { challengeUrl, roundTime, type Challenge } from "@/lib/challenge";
+import { DAILY_PREFIX, dailyNumber } from "@/lib/daily";
 import { getSettings, hasSeenTutorial, markTutorialSeen, updateSettings } from "@/lib/settings";
 
 const COMBO_WINDOW_MS = 650;
@@ -42,6 +44,7 @@ function vibrate(pattern: number | number[]) {
 export function GameBoard({
   set,
   best,
+  challenge,
   hasNext,
   onFinish,
   onReplay,
@@ -50,6 +53,8 @@ export function GameBoard({
 }: {
   set: GameSet;
   best?: Result | undefined;
+  /** Time to beat, when the level was opened from a friend's link. */
+  challenge?: Challenge | null | undefined;
   hasNext: boolean;
   onFinish: (stars: 1 | 2 | 3, seconds: number, info: { maxCombo: number; perfect: boolean }) => void;
   onReplay: () => void;
@@ -61,6 +66,14 @@ export function GameBoard({
   const par = useMemo(() => parTimes(set), [set]);
   const required = useMemo(() => requiredCount(set.mix), [set]);
   const decoys = set.mix.decoy ?? 0;
+  // Links and the daily can be someone's very first level: explain every special pigeon in it.
+  const tips = useMemo(
+    () =>
+      challenge || set.daily
+        ? (["decoy", "fat", "golden"] as const).filter((k) => set.mix[k]).map((k) => `tip.${k}`)
+        : (set.tips ?? []),
+    [challenge, set],
+  );
   const Background = BACKGROUNDS[set.world];
 
   const [scaredCount, setScaredCount] = useState(0);
@@ -77,7 +90,8 @@ export function GameBoard({
   } | null>(null);
   const [adjust, setAdjust] = useState(0);
   const [fx, setFx] = useState<Record<number, Fx>>({});
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState<{ on: "link" | "image"; text: string } | null>(null);
+  const [card, setCard] = useState<Blob | null>(null);
 
   const scaredRef = useRef<Set<number>>(new Set());
   const birdEls = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -93,6 +107,38 @@ export function GameBoard({
   const combo = useRef({ n: 0, t: 0, max: 0 });
 
   const done = result !== null;
+
+  // Draw the share card as soon as there is a result, so it is ready when the button is tapped.
+  useEffect(() => {
+    if (!result) return;
+    let live = true;
+    void makeShareCard(set, result).then((b) => {
+      if (live) setCard(b);
+    });
+    return () => {
+      live = false;
+    };
+  }, [result, set]);
+
+  const share = async (on: "link" | "image") => {
+    if (!result) return;
+    const text = t(set.daily ? "share.daily" : "share.text", {
+      n: required,
+      t: roundTime(result.seconds).toFixed(1),
+      stars: "⭐".repeat(result.stars),
+      d: set.daily ? dailyNumber(set.id.slice(DAILY_PREFIX.length)) : 0,
+    });
+    const url = challengeUrl(gameUrl(), { id: set.id, seconds: result.seconds });
+    let outcome: ShareOutcome;
+    if (on === "link") outcome = await shareLink(text, url, t("share.manual"));
+    else if (card) outcome = await shareImage(card, text, url);
+    else return;
+    const msg = outcome === "copied" ? t("btn.copied") : outcome === "saved" ? t("btn.saved") : null;
+    if (msg) {
+      setShareMsg({ on, text: msg });
+      setTimeout(() => setShareMsg(null), 1800);
+    }
+  };
 
   // Live timer (only ticks once the first touch happened and until the level is cleared).
   useEffect(() => {
@@ -209,10 +255,14 @@ export function GameBoard({
     for (const [id, el] of birdEls.current) {
       if (scaredRef.current.has(id)) continue;
       const r = el.getBoundingClientRect();
-      const l = r.left - HIT_PADDING_PX;
-      const rt = r.right + HIT_PADDING_PX;
-      const top = r.top - HIT_PADDING_PX;
-      const b = r.bottom + HIT_PADDING_PX;
+      // Doves get a tight box (only their body), everything else a generous one.
+      const dove = birds[id]?.kind === "decoy";
+      const px0 = dove ? -r.width * 0.28 : HIT_PADDING_PX;
+      const py0 = dove ? -r.height * 0.25 : HIT_PADDING_PX;
+      const l = r.left - px0;
+      const rt = r.right + px0;
+      const top = r.top - py0;
+      const b = r.bottom + py0;
       for (let s = 0; s <= steps; s++) {
         const px = x0 + ((x1 - x0) * s) / steps;
         const py = y0 + ((y1 - y0) * s) / steps;
@@ -266,6 +316,8 @@ export function GameBoard({
     moveFinger(e.clientX, e.clientY, false);
   };
 
+  // Seconds faster than the friend (negative: slower).
+  const versus = challenge && result ? roundTime(challenge.seconds - roundTime(result.seconds)) : 0;
   const shownTime = Math.max(0, elapsed + adjust);
   const liveStars = starsFor(set, shownTime);
   const stars = result?.stars ?? liveStars;
@@ -354,11 +406,16 @@ export function GameBoard({
           className="animate-reveal pointer-events-none absolute inset-x-0 bottom-[4%] z-20 bg-[var(--ink)]/70 px-6 py-[1.6vmin] text-center text-[clamp(10px,2vmin,13px)] leading-relaxed text-[var(--cream)] drop-shadow-[0.2vmin_0.2vmin_0_var(--ink)]"
           style={pixel}
         >
+          {challenge && (
+            <span className="mb-[1vmin] block text-[clamp(12px,2.8vmin,18px)] text-[var(--mustard)]">
+              {t("vs.target", { t: challenge.seconds.toFixed(1) })}
+            </span>
+          )}
           {t("hint.swipe")}
           <br />
           <span className="opacity-80">{t("hint.stars", { a: par.three, b: par.two })}</span>
-          {(set.tips ?? []).map((k) => (
-            <span key={k} className="mt-[0.8vmin] block text-[var(--mustard)]">
+          {tips.map((k) => (
+            <span key={k} className="block text-[1.15em] leading-snug text-[var(--mustard)]" style={{ fontFamily: "var(--font-body)" }}>
               {t(k)}
             </span>
           ))}
@@ -376,11 +433,7 @@ export function GameBoard({
         return (
           <div
             key={b.id}
-            ref={(el) => {
-              if (el) birdEls.current.set(b.id, el);
-              else birdEls.current.delete(b.id);
-            }}
-            className={`pointer-events-none absolute z-10 ${gone ? "animate-shoo" : ""}`}
+            className={`pointer-events-none absolute ${b.kind === "decoy" ? "z-[11]" : "z-10"} ${gone ? "animate-shoo" : ""}`}
             style={
               {
                 left: `${b.x}%`,
@@ -397,7 +450,12 @@ export function GameBoard({
               } as React.CSSProperties
             }
           >
+            {/* Hit-tested element: inside the hop, so the hitbox travels with nervous pigeons. */}
             <div
+              ref={(el) => {
+                if (el) birdEls.current.set(b.id, el);
+                else birdEls.current.delete(b.id);
+              }}
               className={b.kind === "nervous" && !gone ? "animate-hop" : ""}
               style={{ ["--hop" as string]: `${b.hop * 100}%`, ["--hopdur" as string]: `${b.hopDur}s` }}
             >
@@ -472,12 +530,18 @@ export function GameBoard({
             ))}
           </div>
           <p className="text-[clamp(11px,2.2vmin,15px)] leading-relaxed text-[var(--cream)]" style={pixel}>
-            {result.seconds.toFixed(1)}s
+            {roundTime(result.seconds).toFixed(1)}s
             {best && result.seconds <= best.best + 0.001 && (
               <span className="text-[var(--mustard)]"> {t("done.best")}</span>
             )}
             <br />
             {t("done.combo", { n: result.maxCombo })}
+            {set.daily && (
+              <>
+                <br />
+                {t("daily.tomorrow")}
+              </>
+            )}
             {result.perfect && decoys > 0 && (
               <>
                 <br />
@@ -485,6 +549,18 @@ export function GameBoard({
               </>
             )}
           </p>
+          {challenge && (
+            <p
+              className="animate-reveal bg-[var(--hot)] px-4 py-2 text-[clamp(12px,2.6vmin,17px)] leading-relaxed text-[var(--cream)]"
+              style={pixel}
+            >
+              {versus > 0
+                ? t("vs.win", { d: versus.toFixed(1) })
+                : versus < 0
+                  ? t("vs.lose", { d: (-versus).toFixed(1) })
+                  : t("vs.tie")}
+            </p>
+          )}
           <div className="mt-[2vmin] flex w-full max-w-[70%] flex-col gap-[2vmin]">
             {hasNext && (
               <button type="button" onClick={onNext} className={`${btn} py-[clamp(8px,1.8vmin,14px)]`} style={pixel}>
@@ -496,21 +572,26 @@ export function GameBoard({
             </button>
             <button
               type="button"
-              onClick={async () => {
-                const r = await shareRun(set, result, t("share.text", { n: required, t: result.seconds.toFixed(1), stars: "⭐".repeat(result.stars) }));
-                if (r === "copied") {
-                  setShareMsg(t("btn.copied"));
-                  setTimeout(() => setShareMsg(null), 1800);
-                }
-              }}
-              className={`${btn} py-[clamp(8px,1.8vmin,14px)]`}
+              onClick={() => void share("link")}
+              className={`${btn} !bg-[var(--hot)] !text-[var(--cream)] py-[clamp(10px,2.2vmin,16px)]`}
               style={pixel}
             >
-              {shareMsg ?? t("btn.share")}
+              {shareMsg?.on === "link" ? shareMsg.text : t("btn.challenge")}
             </button>
-            <button type="button" onClick={onExit} className={`${btn} py-[clamp(8px,1.8vmin,14px)]`} style={pixel}>
-              {t("btn.map")}
-            </button>
+            <div className="grid grid-cols-2 gap-[2vmin]">
+              <button
+                type="button"
+                disabled={!card}
+                onClick={() => void share("image")}
+                className={`${btn} py-[clamp(8px,1.8vmin,14px)] disabled:opacity-50`}
+                style={pixel}
+              >
+                {shareMsg?.on === "image" ? shareMsg.text : t("btn.image")}
+              </button>
+              <button type="button" onClick={onExit} className={`${btn} py-[clamp(8px,1.8vmin,14px)]`} style={pixel}>
+                {t("btn.map")}
+              </button>
+            </div>
           </div>
         </div>
       )}

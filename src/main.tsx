@@ -6,11 +6,16 @@ import "@fontsource/space-grotesk/latin-600.css";
 import App from "./App";
 import "./styles.css";
 import { initSettings } from "./lib/settings";
+import { setPageHidden, startMusic } from "./lib/audio";
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("Missing #root element in index.html");
 
 initSettings();
+
+// iOS only unlocks audio when a touch *ends*, so the swipe that starts a level isn't enough on its own.
+for (const type of ["touchend", "click"]) document.addEventListener(type, startMusic, { passive: true });
+document.addEventListener("visibilitychange", () => setPageHidden(document.hidden));
 
 createRoot(rootEl).render(
   <StrictMode>

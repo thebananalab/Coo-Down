@@ -32,7 +32,6 @@ const es: Dict = {
   "btn.retry": "Mejorar ↻",
   "btn.again": "Repetir ↻",
   "btn.map": "Mapa",
-  "btn.share": "Compartir",
   "btn.copied": "¡Copiado!",
   "btn.close": "Cerrar",
   "aria.back": "Volver al mapa",
@@ -63,7 +62,17 @@ const es: Dict = {
   "ach.streak3.name": "Constante",
   "ach.streak3.desc": "Racha de 3 días en el reto diario",
   "ach.unlocked": "¡Logro desbloqueado!",
-  "share.text": "Espanté {n} palomas en {t}s {stars} en Coo-Down",
+  "share.text": "🐦 Espanté {n} palomas en {t}s {stars} ¿Me ganas?",
+  "share.daily": "🐦 Coo-Down #{d}: {n} palomas en {t}s {stars} ¿Me ganas?",
+  "share.manual": "Copia el enlace:",
+  "btn.challenge": "⚔️ Retar a un amigo",
+  "btn.image": "Imagen",
+  "btn.saved": "¡Guardada!",
+  "vs.target": "⚔️ Te retan: baja de {t}s",
+  "vs.win": "¡Ganaste el reto por {d}s!",
+  "vs.lose": "Te faltaron {d}s para ganar",
+  "vs.tie": "¡Empate exacto!",
+  "daily.tomorrow": "Mañana, un reto nuevo",
 };
 
 const en: Dict = {
@@ -93,7 +102,6 @@ const en: Dict = {
   "btn.retry": "Improve ↻",
   "btn.again": "Play again ↻",
   "btn.map": "Map",
-  "btn.share": "Share",
   "btn.copied": "Copied!",
   "btn.close": "Close",
   "aria.back": "Back to the map",
@@ -124,7 +132,17 @@ const en: Dict = {
   "ach.streak3.name": "Steady",
   "ach.streak3.desc": "A 3-day streak in the daily challenge",
   "ach.unlocked": "Achievement unlocked!",
-  "share.text": "I scared {n} pigeons in {t}s {stars} in Coo-Down",
+  "share.text": "🐦 I scared {n} pigeons in {t}s {stars} Can you beat me?",
+  "share.daily": "🐦 Coo-Down #{d}: {n} pigeons in {t}s {stars} Can you beat me?",
+  "share.manual": "Copy the link:",
+  "btn.challenge": "⚔️ Challenge a friend",
+  "btn.image": "Image",
+  "btn.saved": "Saved!",
+  "vs.target": "⚔️ Challenge: beat {t}s",
+  "vs.win": "You won by {d}s!",
+  "vs.lose": "{d}s short of winning",
+  "vs.tie": "Dead heat!",
+  "daily.tomorrow": "A new challenge tomorrow",
 };
 
 export const DICTS: Record<Lang, Dict> = { es, en };

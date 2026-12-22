@@ -20,6 +20,13 @@ export function isDailyId(id: string): boolean {
   return id.startsWith(DAILY_PREFIX);
 }
 
+/** Day 1 of the daily challenge; share texts say "#12" like other daily games do. */
+const FIRST_DAY = Date.UTC(2026, 11, 21);
+
+export function dailyNumber(date: string): number {
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - FIRST_DAY) / 86_400_000) + 1;
+}
+
 /** The same date always yields the same level. */
 export function makeDaily(date: string): GameSet {
   const seed = hashString(date);
