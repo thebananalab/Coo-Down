@@ -278,7 +278,7 @@ Envío individual y sin adjuntos: enlaza una carpeta con 3 capturas y un clip. �
 
 **Opción B, recomendada antes del día 5: GoatCounter.** Sin cookies ni identificadores, y dice no necesitar aviso de consentimiento 🟡 [proyecto](https://www.github.com/arp242/goatcounter). Alojado gratis para un uso público razonable ✅ [GoatCounter](https://goatcounter.com/). Permite contar eventos ✅ [ayuda](https://www.goatcounter.com/help/events).
 - Eventos: `partida_terminada`, `reto_enviado`, `reto_abierto`, `reto_devuelto`, `diario_hecho`, `diario_racha_2`.
-- **Ya programado; se activa** poniendo el código del sitio en `.env.production`. Al activarlo hay que publicar también el nuevo texto de privacidad (ver `.env.production`) y no presumir de «sin analíticas».
+- **Activo desde el 22-dic-2026.** Panel: https://coodown.goatcounter.com. No presumas de «sin analíticas»: la página de privacidad explica lo que se cuenta.
 - «Reto enviado» cuenta pulsaciones: el juego no sabe si el mensaje llegó a salir.
 - Para distinguir canales, publica el enlace con `?src=`, p. ej. `https://thebananalab.github.io/Coo-Down/?src=tiktok`. Sale como referencia en el panel.
 - No cuenta a quien tiene activado «No rastrear», ni a quien bloquea analíticas: los totales reales serán algo mayores.
